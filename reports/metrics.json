@@ -1,0 +1,588 @@
+{
+  "data": {
+    "files": {
+      "training": {
+        "rows": 67553,
+        "columns": 51,
+        "signal_0": 25879,
+        "signal_1": 41674
+      },
+      "test": {
+        "rows": 855819,
+        "columns": 47
+      },
+      "check_agreement": {
+        "rows": 331147,
+        "columns": 49,
+        "signal_0": 322942,
+        "signal_1": 8205
+      },
+      "check_correlation": {
+        "rows": 5514,
+        "columns": 48
+      }
+    },
+    "mass_from_other_columns": {
+      "correlation": 0.988451,
+      "rms_difference_mev": 13.780805
+    },
+    "negative_weight_share": 0.626097,
+    "evaluated_events": 38012
+  },
+  "ablation": [
+    {
+      "name": "Official baseline",
+      "n_features": 3,
+      "weighted_auc": 0.825066,
+      "weighted_auc_all_events": 0.811007,
+      "ks": 0.068171,
+      "ks_selection_half": 0.087844,
+      "ks_other_half": 0.059506,
+      "cvm": 0.000981,
+      "passes": true
+    },
+    {
+      "name": "XGBoost, all allowed features",
+      "n_features": 45,
+      "weighted_auc": 0.98664,
+      "weighted_auc_all_events": 0.990151,
+      "ks": 0.125875,
+      "ks_selection_half": 0.129453,
+      "ks_other_half": 0.125819,
+      "cvm": 0.000948,
+      "passes": false
+    },
+    {
+      "name": "XGBoost, all allowed features + SPDhits",
+      "n_features": 46,
+      "weighted_auc": 0.991471,
+      "weighted_auc_all_events": 0.993494,
+      "ks": 0.280238,
+      "ks_selection_half": 0.273502,
+      "ks_other_half": 0.291084,
+      "cvm": 0.001033,
+      "passes": false
+    },
+    {
+      "name": "XGBoost, features with KS < 0.09",
+      "n_features": 39,
+      "weighted_auc": 0.985883,
+      "weighted_auc_all_events": 0.989414,
+      "ks": 0.124621,
+      "ks_selection_half": 0.132114,
+      "ks_other_half": 0.120827,
+      "cvm": 0.000993,
+      "passes": false
+    },
+    {
+      "name": "XGBoost, features with KS < 0.07",
+      "n_features": 35,
+      "weighted_auc": 0.984152,
+      "weighted_auc_all_events": 0.986968,
+      "ks": 0.094774,
+      "ks_selection_half": 0.108847,
+      "ks_other_half": 0.085201,
+      "cvm": 0.000928,
+      "passes": false
+    },
+    {
+      "name": "XGBoost, features with KS < 0.05",
+      "n_features": 26,
+      "weighted_auc": 0.976679,
+      "weighted_auc_all_events": 0.980098,
+      "ks": 0.045378,
+      "ks_selection_half": 0.049786,
+      "ks_other_half": 0.042992,
+      "cvm": 0.001057,
+      "passes": true
+    },
+    {
+      "name": "XGBoost, KS < 0.05 + IsoBDT_min + IsoBDT_max",
+      "n_features": 28,
+      "weighted_auc": 0.97667,
+      "weighted_auc_all_events": 0.98004,
+      "ks": 0.044566,
+      "ks_selection_half": 0.054276,
+      "ks_other_half": 0.039556,
+      "cvm": 0.001042,
+      "passes": true
+    },
+    {
+      "name": "XGBoost, KS < 0.05 + track_Chi2Dof_min",
+      "n_features": 27,
+      "weighted_auc": 0.979407,
+      "weighted_auc_all_events": 0.982619,
+      "ks": 0.0747,
+      "ks_selection_half": 0.082283,
+      "ks_other_half": 0.067643,
+      "cvm": 0.001012,
+      "passes": true
+    },
+    {
+      "name": "XGBoost, KS < 0.05 + track_pt_min",
+      "n_features": 27,
+      "weighted_auc": 0.977023,
+      "weighted_auc_all_events": 0.980307,
+      "ks": 0.044718,
+      "ks_selection_half": 0.05393,
+      "ks_other_half": 0.03907,
+      "cvm": 0.001049,
+      "passes": true
+    }
+  ],
+  "selection": {
+    "feature_ks": {
+      "LifeTime": 0.09286,
+      "dira": 0.039799,
+      "FlightDistance": 0.113606,
+      "FlightDistanceError": 0.061357,
+      "IP": 0.069683,
+      "IPSig": 0.066809,
+      "VertexChi2": 0.027296,
+      "pt": 0.072871,
+      "DOCAone": 0.030247,
+      "DOCAtwo": 0.015664,
+      "DOCAthree": 0.025767,
+      "IP_p0p2": 0.056081,
+      "IP_p1p2": 0.097214,
+      "isolationa": 0.020363,
+      "isolationb": 0.034977,
+      "isolationc": 0.034798,
+      "isolationd": 0.01327,
+      "isolatione": 0.013708,
+      "isolationf": 0.003905,
+      "iso": 0.018781,
+      "CDF1": 0.055389,
+      "CDF2": 0.046093,
+      "CDF3": 0.031117,
+      "ISO_SumBDT": 0.049627,
+      "p0_IsoBDT": 0.030232,
+      "p1_IsoBDT": 0.040508,
+      "p2_IsoBDT": 0.041004,
+      "p0_track_Chi2Dof": 0.077325,
+      "p1_track_Chi2Dof": 0.057615,
+      "p2_track_Chi2Dof": 0.067117,
+      "p0_IP": 0.02519,
+      "p1_IP": 0.084706,
+      "p2_IP": 0.102154,
+      "p0_IPSig": 0.02721,
+      "p1_IPSig": 0.096044,
+      "p2_IPSig": 0.090722,
+      "p0_pt": 0.068931,
+      "p1_pt": 0.03282,
+      "p2_pt": 0.047705,
+      "p0_p": 0.088178,
+      "p1_p": 0.044845,
+      "p2_p": 0.032981,
+      "p0_eta": 0.050835,
+      "p1_eta": 0.038653,
+      "p2_eta": 0.029549,
+      "flight_significance": 0.090784,
+      "IPSig_min": 0.109012,
+      "IPSig_max": 0.067297,
+      "IsoBDT_min": 0.041893,
+      "IsoBDT_max": 0.042724,
+      "track_Chi2Dof_min": 0.0496,
+      "track_Chi2Dof_max": 0.132829,
+      "track_pt_min": 0.028812,
+      "track_pt_max": 0.078585
+    },
+    "feature_ks_limit": 0.05,
+    "dropped": [
+      "LifeTime",
+      "FlightDistance",
+      "FlightDistanceError",
+      "IP",
+      "IPSig",
+      "pt",
+      "IP_p0p2",
+      "IP_p1p2",
+      "CDF1",
+      "p0_track_Chi2Dof",
+      "p1_track_Chi2Dof",
+      "p2_track_Chi2Dof",
+      "p1_IP",
+      "p2_IP",
+      "p1_IPSig",
+      "p2_IPSig",
+      "p0_pt",
+      "p0_p",
+      "p0_eta"
+    ],
+    "engineered_trials": [
+      {
+        "group": "flight",
+        "tried": [],
+        "bad_sources": [
+          "FlightDistance",
+          "FlightDistanceError"
+        ],
+        "kept": false
+      },
+      {
+        "group": "IPSig",
+        "tried": [],
+        "bad_sources": [
+          "p1_IPSig",
+          "p2_IPSig"
+        ],
+        "kept": false
+      },
+      {
+        "group": "IsoBDT",
+        "tried": [
+          "IsoBDT_min",
+          "IsoBDT_max"
+        ],
+        "bad_sources": [],
+        "kept": false,
+        "better": false,
+        "gain": {
+          "value": -9e-06,
+          "error": 0.000282,
+          "low": -0.000562,
+          "high": 0.000544
+        },
+        "passes": true
+      },
+      {
+        "group": "track_Chi2Dof",
+        "tried": [
+          "track_Chi2Dof_min"
+        ],
+        "bad_sources": [
+          "p0_track_Chi2Dof",
+          "p1_track_Chi2Dof",
+          "p2_track_Chi2Dof"
+        ],
+        "kept": false,
+        "better": true,
+        "gain": {
+          "value": 0.002728,
+          "error": 0.000467,
+          "low": 0.001814,
+          "high": 0.003643
+        },
+        "passes": true
+      },
+      {
+        "group": "pt",
+        "tried": [
+          "track_pt_min"
+        ],
+        "bad_sources": [
+          "p0_pt"
+        ],
+        "kept": false,
+        "better": false,
+        "gain": {
+          "value": 0.000344,
+          "error": 0.000284,
+          "low": -0.000212,
+          "high": 0.0009
+        },
+        "passes": true
+      }
+    ],
+    "final_features": [
+      "dira",
+      "VertexChi2",
+      "DOCAone",
+      "DOCAtwo",
+      "DOCAthree",
+      "isolationa",
+      "isolationb",
+      "isolationc",
+      "isolationd",
+      "isolatione",
+      "isolationf",
+      "iso",
+      "CDF2",
+      "CDF3",
+      "ISO_SumBDT",
+      "p0_IsoBDT",
+      "p1_IsoBDT",
+      "p2_IsoBDT",
+      "p0_IP",
+      "p0_IPSig",
+      "p1_pt",
+      "p2_pt",
+      "p1_p",
+      "p2_p",
+      "p1_eta",
+      "p2_eta"
+    ],
+    "n_trees": 404
+  },
+  "final": {
+    "weighted_auc": {
+      "value": 0.976679,
+      "error": 0.001167,
+      "low": 0.974391,
+      "high": 0.978966
+    },
+    "ks": {
+      "value": 0.045378,
+      "error": 0.005317,
+      "low": 0.034956,
+      "high": 0.0558
+    },
+    "cvm": {
+      "value": 0.001057,
+      "error": 0.00023,
+      "low": 0.000606,
+      "high": 0.001508
+    },
+    "working_points": [
+      {
+        "signal_efficiency": 0.5,
+        "cut": 0.928602,
+        "background_efficiency": 0.039108,
+        "real": {
+          "value": 0.49412,
+          "error": 0.005395,
+          "low": 0.483546,
+          "high": 0.504695
+        },
+        "simulated": {
+          "value": 0.517124,
+          "error": 0.005411,
+          "low": 0.506518,
+          "high": 0.527729
+        },
+        "ratio": {
+          "value": 0.955517,
+          "error": 0.01469,
+          "low": 0.926724,
+          "high": 0.984309
+        },
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.044394,
+            "error": 0.004914,
+            "low": 0.034763,
+            "high": 0.054025
+          },
+          "window": {
+            "value": 0.020916,
+            "error": 0.003402,
+            "low": 0.014247,
+            "high": 0.027584
+          },
+          "above": {
+            "value": 0.017103,
+            "error": 0.002908,
+            "low": 0.011403,
+            "high": 0.022802
+          }
+        }
+      },
+      {
+        "signal_efficiency": 0.7,
+        "cut": 0.843393,
+        "background_efficiency": 0.081805,
+        "real": {
+          "value": 0.727382,
+          "error": 0.007213,
+          "low": 0.713244,
+          "high": 0.74152
+        },
+        "simulated": {
+          "value": 0.714077,
+          "error": 0.004969,
+          "low": 0.704338,
+          "high": 0.723815
+        },
+        "ratio": {
+          "value": 1.018633,
+          "error": 0.012537,
+          "low": 0.99406,
+          "high": 1.043205
+        },
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.086511,
+            "error": 0.006707,
+            "low": 0.073366,
+            "high": 0.099656
+          },
+          "window": {
+            "value": 0.060486,
+            "error": 0.005668,
+            "low": 0.049377,
+            "high": 0.071595
+          },
+          "above": {
+            "value": 0.045775,
+            "error": 0.004687,
+            "low": 0.036587,
+            "high": 0.054962
+          }
+        }
+      },
+      {
+        "signal_efficiency": 0.9,
+        "cut": 0.477751,
+        "background_efficiency": 0.229645,
+        "real": {
+          "value": 0.927185,
+          "error": 0.008034,
+          "low": 0.911438,
+          "high": 0.942933
+        },
+        "simulated": {
+          "value": 0.90262,
+          "error": 0.003275,
+          "low": 0.896202,
+          "high": 0.909039
+        },
+        "ratio": {
+          "value": 1.027215,
+          "error": 0.009706,
+          "low": 1.008192,
+          "high": 1.046238
+        },
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.253273,
+            "error": 0.010375,
+            "low": 0.232938,
+            "high": 0.273608
+          },
+          "window": {
+            "value": 0.210854,
+            "error": 0.009699,
+            "low": 0.191844,
+            "high": 0.229863
+          },
+          "above": {
+            "value": 0.190644,
+            "error": 0.00881,
+            "low": 0.173376,
+            "high": 0.207911
+          }
+        }
+      }
+    ],
+    "seeds": {
+      "weighted_auc": {
+        "mean": 0.976262,
+        "std": 0.000555
+      },
+      "ks": {
+        "mean": 0.044142,
+        "std": 0.001691
+      },
+      "cvm": {
+        "mean": 0.001047,
+        "std": 9e-06
+      }
+    }
+  },
+  "shap": [
+    {
+      "feature": "dira",
+      "mean_abs_shap": 1.366073
+    },
+    {
+      "feature": "VertexChi2",
+      "mean_abs_shap": 0.476079
+    },
+    {
+      "feature": "ISO_SumBDT",
+      "mean_abs_shap": 0.262204
+    },
+    {
+      "feature": "p1_p",
+      "mean_abs_shap": 0.230544
+    },
+    {
+      "feature": "p2_p",
+      "mean_abs_shap": 0.222223
+    },
+    {
+      "feature": "p1_eta",
+      "mean_abs_shap": 0.217042
+    },
+    {
+      "feature": "iso",
+      "mean_abs_shap": 0.206302
+    },
+    {
+      "feature": "CDF2",
+      "mean_abs_shap": 0.198868
+    },
+    {
+      "feature": "p0_IP",
+      "mean_abs_shap": 0.147763
+    },
+    {
+      "feature": "isolationc",
+      "mean_abs_shap": 0.136801
+    },
+    {
+      "feature": "p0_IsoBDT",
+      "mean_abs_shap": 0.12091
+    },
+    {
+      "feature": "p2_pt",
+      "mean_abs_shap": 0.102335
+    },
+    {
+      "feature": "p1_IsoBDT",
+      "mean_abs_shap": 0.101295
+    },
+    {
+      "feature": "p0_IPSig",
+      "mean_abs_shap": 0.100164
+    },
+    {
+      "feature": "p1_pt",
+      "mean_abs_shap": 0.095866
+    },
+    {
+      "feature": "p2_eta",
+      "mean_abs_shap": 0.080579
+    },
+    {
+      "feature": "CDF3",
+      "mean_abs_shap": 0.066065
+    },
+    {
+      "feature": "DOCAthree",
+      "mean_abs_shap": 0.057567
+    },
+    {
+      "feature": "p2_IsoBDT",
+      "mean_abs_shap": 0.057163
+    },
+    {
+      "feature": "DOCAtwo",
+      "mean_abs_shap": 0.052259
+    },
+    {
+      "feature": "isolationf",
+      "mean_abs_shap": 0.051543
+    },
+    {
+      "feature": "DOCAone",
+      "mean_abs_shap": 0.050358
+    },
+    {
+      "feature": "isolationa",
+      "mean_abs_shap": 0.048538
+    },
+    {
+      "feature": "isolationb",
+      "mean_abs_shap": 0.039327
+    },
+    {
+      "feature": "isolatione",
+      "mean_abs_shap": 0.032422
+    },
+    {
+      "feature": "isolationd",
+      "mean_abs_shap": 0.024456
+    }
+  ]
+}
