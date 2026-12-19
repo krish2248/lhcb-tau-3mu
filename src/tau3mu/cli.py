@@ -3,28 +3,31 @@
 import argparse
 import sys
 
-from tau3mu import data
+from tau3mu import pipeline
 
-
-def run_data() -> None:
-    """Download the files if needed, cache them and print a summary of each."""
-    tables = list(data.REQUIRED_COLUMNS)
-    csv_files_exist = [(data.RAW_DIR / f"{name}.csv").exists() for name in tables]
-    if not all(csv_files_exist):
-        data.download()
-    for name in tables:
-        print(data.describe(name, data.load(name)))
+STEPS = {
+    "data": pipeline.run_data,
+    "cv": pipeline.run_cv,
+    "fit": pipeline.run_fit,
+    "checks": pipeline.run_checks,
+    "explain": pipeline.run_explain,
+    "report": pipeline.run_report,
+}
 
 
 def main() -> None:
-    """Parse the command line and run the chosen command."""
+    """Parse the command line and run one step, or all of them in order."""
     parser = argparse.ArgumentParser(prog="tau3mu", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("data", help="download and cache the competition data")
+    for name, step in STEPS.items():
+        commands.add_parser(name, help=step.__doc__)
+    commands.add_parser("all", help="Run all steps in this order.")
     arguments = parser.parse_args()
 
+    chosen = list(STEPS) if arguments.command == "all" else [arguments.command]
     try:
-        if arguments.command == "data":
-            run_data()
+        for name in chosen:
+            print(f"== {name}", flush=True)
+            STEPS[name]()
     except (RuntimeError, FileNotFoundError) as error:
         sys.exit(str(error))
