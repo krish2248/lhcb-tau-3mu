@@ -1,0 +1,48 @@
+[project]
+name = "tau3mu"
+version = "0.1.0"
+description = "Classifier for the LHCb tau to three muons search, on the 2015 Flavours of Physics data"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "kaggle>=2.2.5",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "scikit-learn>=1.10.0",
+    "scipy>=1.18.1",
+    "shap>=0.54.1",
+    "six>=1.17.0",
+    "xgboost>=3.4.1",
+]
+
+[project.scripts]
+tau3mu = "tau3mu.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.12,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["vendor", "data"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, common bugs, type-hint presence, docstrings
+select = ["E", "W", "F", "I", "B", "UP", "ANN", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
