@@ -40,8 +40,11 @@ def plot_importance(importance: pd.Series) -> None:
 
 def plot_beeswarm(values: np.ndarray, sample: pd.DataFrame) -> None:
     """Plot one dot per event and feature, coloured by the value of the feature."""
-    np.random.seed(0)  # shap shifts the dots at random, this keeps the figure reproducible
-    shap.summary_plot(values, sample, max_display=N_SHOWN, show=False, plot_size=(7.5, 5.5))
+    # shap shifts the dots at random. A fixed seed keeps the figure reproducible.
+    rng = np.random.default_rng(0)
+    shap.summary_plot(
+        values, sample, max_display=N_SHOWN, show=False, plot_size=(7.5, 5.5), rng=rng
+    )
     save(plt.gcf(), "shap_beeswarm")
 
 
