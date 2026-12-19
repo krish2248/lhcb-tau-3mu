@@ -33,7 +33,8 @@ MIN_ANN_MUON = 0.4  # the official metric only counts training events above this
 FEATURE_KS_LIMITS = (0.09, 0.07, 0.05)
 SIGNAL_EFFICIENCIES = (0.5, 0.7, 0.9)
 SEEDS = (0, 1, 2, 3, 4)
-# Below, inside and above the window that has no background in the training data [MeV].
+# Below, around and above the tau mass [MeV]. The training background has no events between
+# about 1757 and 1798 MeV. The middle region is slightly wider, with round limits.
 MASS_REGIONS = {"below": (1600, 1750), "window": (1750, 1800), "above": (1800, 1950)}
 SPEED_OF_LIGHT = 299.792458  # mm / ns
 
