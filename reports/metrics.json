@@ -584,5 +584,269 @@
       "feature": "isolationd",
       "mean_abs_shap": 0.024456
     }
-  ]
+  ],
+  "mass_tilt": {
+    "log_odds_gap": 0.279806,
+    "by_feature": [
+      {
+        "feature": "dira",
+        "gap": 0.216205
+      },
+      {
+        "feature": "VertexChi2",
+        "gap": 0.032782
+      },
+      {
+        "feature": "p2_p",
+        "gap": 0.028237
+      },
+      {
+        "feature": "p1_p",
+        "gap": 0.025153
+      },
+      {
+        "feature": "p0_IP",
+        "gap": -0.018355
+      },
+      {
+        "feature": "p1_eta",
+        "gap": 0.017461
+      },
+      {
+        "feature": "p2_eta",
+        "gap": 0.012885
+      },
+      {
+        "feature": "p1_pt",
+        "gap": 0.009821
+      },
+      {
+        "feature": "CDF2",
+        "gap": -0.008439
+      },
+      {
+        "feature": "iso",
+        "gap": -0.006758
+      },
+      {
+        "feature": "p2_pt",
+        "gap": -0.006675
+      },
+      {
+        "feature": "ISO_SumBDT",
+        "gap": -0.005779
+      },
+      {
+        "feature": "p0_IsoBDT",
+        "gap": -0.004826
+      },
+      {
+        "feature": "p1_IsoBDT",
+        "gap": -0.003457
+      },
+      {
+        "feature": "DOCAtwo",
+        "gap": -0.002889
+      },
+      {
+        "feature": "isolatione",
+        "gap": -0.002576
+      },
+      {
+        "feature": "p0_IPSig",
+        "gap": -0.00191
+      },
+      {
+        "feature": "isolationf",
+        "gap": -0.001741
+      },
+      {
+        "feature": "DOCAthree",
+        "gap": -0.001298
+      },
+      {
+        "feature": "isolationc",
+        "gap": 0.00117
+      },
+      {
+        "feature": "DOCAone",
+        "gap": 0.001135
+      },
+      {
+        "feature": "CDF3",
+        "gap": -0.000829
+      },
+      {
+        "feature": "isolationb",
+        "gap": 0.000471
+      },
+      {
+        "feature": "isolationd",
+        "gap": -0.000364
+      },
+      {
+        "feature": "p2_IsoBDT",
+        "gap": 0.000331
+      },
+      {
+        "feature": "isolationa",
+        "gap": 5.2e-05
+      }
+    ],
+    "training_background": [
+      {
+        "signal_efficiency": 0.5,
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.048946,
+            "error": 0.001989,
+            "low": 0.045048,
+            "high": 0.052845
+          },
+          "window": {
+            "value": 0.02451,
+            "error": 0.005413,
+            "low": 0.0139,
+            "high": 0.035119
+          },
+          "above": {
+            "value": 0.017977,
+            "error": 0.001152,
+            "low": 0.015718,
+            "high": 0.020235
+          }
+        }
+      },
+      {
+        "signal_efficiency": 0.7,
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.094833,
+            "error": 0.002701,
+            "low": 0.08954,
+            "high": 0.100127
+          },
+          "window": {
+            "value": 0.060049,
+            "error": 0.008317,
+            "low": 0.043748,
+            "high": 0.07635
+          },
+          "above": {
+            "value": 0.044077,
+            "error": 0.00178,
+            "low": 0.040588,
+            "high": 0.047566
+          }
+        }
+      },
+      {
+        "signal_efficiency": 0.9,
+        "pass_rate_by_mass": {
+          "below": {
+            "value": 0.261982,
+            "error": 0.004053,
+            "low": 0.254037,
+            "high": 0.269926
+          },
+          "window": {
+            "value": 0.20098,
+            "error": 0.014028,
+            "low": 0.173485,
+            "high": 0.228476
+          },
+          "above": {
+            "value": 0.194133,
+            "error": 0.00343,
+            "low": 0.18741,
+            "high": 0.200857
+          }
+        }
+      }
+    ],
+    "without_top_feature": {
+      "feature": "dira",
+      "n_trees": 347,
+      "name": "XGBoost, final features without dira",
+      "n_features": 25,
+      "weighted_auc": 0.943368,
+      "weighted_auc_all_events": 0.944741,
+      "ks": 0.033346,
+      "ks_selection_half": 0.030206,
+      "ks_other_half": 0.038973,
+      "cvm": 0.000893,
+      "passes": true,
+      "working_points": [
+        {
+          "signal_efficiency": 0.5,
+          "pass_rate_by_mass": {
+            "below": {
+              "value": 0.092772,
+              "error": 0.006921,
+              "low": 0.079206,
+              "high": 0.106337
+            },
+            "window": {
+              "value": 0.068966,
+              "error": 0.006025,
+              "low": 0.057157,
+              "high": 0.080774
+            },
+            "above": {
+              "value": 0.078974,
+              "error": 0.006049,
+              "low": 0.067118,
+              "high": 0.090829
+            }
+          }
+        },
+        {
+          "signal_efficiency": 0.7,
+          "pass_rate_by_mass": {
+            "below": {
+              "value": 0.180421,
+              "error": 0.009174,
+              "low": 0.16244,
+              "high": 0.198402
+            },
+            "window": {
+              "value": 0.152063,
+              "error": 0.008537,
+              "low": 0.13533,
+              "high": 0.168797
+            },
+            "above": {
+              "value": 0.174547,
+              "error": 0.008513,
+              "low": 0.157861,
+              "high": 0.191233
+            }
+          }
+        },
+        {
+          "signal_efficiency": 0.9,
+          "pass_rate_by_mass": {
+            "below": {
+              "value": 0.400683,
+              "error": 0.011691,
+              "low": 0.377769,
+              "high": 0.423597
+            },
+            "window": {
+              "value": 0.361786,
+              "error": 0.011425,
+              "low": 0.339394,
+              "high": 0.384179
+            },
+            "above": {
+              "value": 0.379779,
+              "error": 0.010885,
+              "low": 0.358444,
+              "high": 0.401113
+            }
+          }
+        }
+      ]
+    }
+  }
 }

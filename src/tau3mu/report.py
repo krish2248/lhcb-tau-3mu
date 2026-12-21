@@ -127,15 +127,64 @@ def ablation_block(metrics: dict) -> str:
     return table(header, rows)
 
 
-def mass_block(metrics: dict) -> str:
+def pass_rate_table(points: list[dict]) -> str:
     """Return the share of background events passing a cut, in three mass regions."""
     rows = []
-    for point in metrics["final"]["working_points"]:
+    for point in points:
         rates = point["pass_rate_by_mass"]
         cells = [format_interval(rates[name], 3) for name in ("below", "window", "above")]
         rows.append([f"{round(100 * point['signal_efficiency'])}%", *cells])
     header = ["Signal efficiency", "1600-1750 MeV", "1750-1800 MeV", "1800-1950 MeV"]
     return table(header, rows)
+
+
+def join_with_and(items: list[str]) -> str:
+    """Return the items as a list in a sentence, for example ``a, b and c``."""
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def mass_block(metrics: dict) -> str:
+    """Return the tilt of the mass spectrum after cuts, and where it comes from."""
+    points = metrics["final"]["working_points"]
+    tilt = metrics["mass_tilt"]
+    without = tilt["without_top_feature"]
+    top = tilt["by_feature"][:3]
+
+    def percents(entries: list[dict], region: str) -> str:
+        """Return the pass rates in one mass region as percentages."""
+        values = [100 * entry["pass_rate_by_mass"][region]["value"] for entry in entries]
+        return join_with_and([f"{value:.1f}%" for value in values])
+
+    efficiencies = join_with_and(
+        [f"{round(100 * point['signal_efficiency'])}%" for point in points]
+    )
+    parts = join_with_and([f"`{entry['feature']}` {entry['gap']:.3f}" for entry in top])
+    share = 100 * top[0]["gap"] / tilt["log_odds_gap"]
+    sidebands = tilt["training_background"]
+    final_auc = metrics["final"]["weighted_auc"]["value"]
+    return "\n".join(
+        [
+            pass_rate_table(points),
+            "",
+            f"On average, the final model gives background at 1600-1750 MeV a log-odds that is "
+            f"{tilt['log_odds_gap']:.3f} higher than at 1800-1950 MeV. SHAP values split this "
+            f"gap by feature. The three largest parts are {parts}, so `{top[0]['feature']}` "
+            f"alone gives {share:.0f}% of the gap.",
+            "",
+            f"The training background has the same tilt. Out of fold, the cuts at {efficiencies} "
+            f"signal efficiency keep {percents(sidebands, 'below')} of its events below 1750 MeV, "
+            f"and {percents(sidebands, 'above')} of its events above 1800 MeV.",
+            "",
+            f"Without `{without['feature']}`, the model has a weighted AUC of "
+            f"{without['weighted_auc']:.4f} instead of {final_auc:.4f}, "
+            f"KS {without['ks']:.3f} and CvM {without['cvm']:.5f}. Share of background that "
+            f"passes its cuts:",
+            "",
+            pass_rate_table(without["working_points"]),
+        ]
+    )
 
 
 def features_block(metrics: dict) -> str:

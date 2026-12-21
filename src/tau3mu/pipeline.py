@@ -44,6 +44,11 @@ def is_evaluated(training: pd.DataFrame) -> np.ndarray:
     return training["min_ANNmuon"].to_numpy() > MIN_ANN_MUON
 
 
+def signal_cut(signal_scores: np.ndarray, target: float) -> float:
+    """Return the cut on the classifier output that keeps the target share of the signal."""
+    return float(np.quantile(signal_scores, 1 - target))
+
+
 def run_data() -> None:
     """Download the files if needed, cache them, and describe each one."""
     if not all((data.RAW_DIR / f"{name}.csv").exists() for name in data.REQUIRED_COLUMNS):
@@ -273,7 +278,7 @@ def run_checks() -> None:
     # Efficiency on real data and on simulation. The cuts come from the simulated tau signal.
     points = []
     for target in SIGNAL_EFFICIENCIES:
-        cut = float(np.quantile(scores[labels == 1], 1 - target))
+        cut = signal_cut(scores[labels == 1], target)
         passed = control_scores > cut
         point = {"signal_efficiency": target, "cut": cut}
         point["background_efficiency"] = float(np.mean(scores[labels == 0] > cut))
@@ -343,11 +348,86 @@ def run_seeds(features: list[str]) -> dict[str, dict[str, float]]:
 
 
 def run_explain() -> None:
-    """Explain the final model with SHAP values."""
+    """Explain the final model with SHAP values, and find where the mass tilt comes from."""
     features = report.read_metrics()["selection"]["final_features"]
     training = add_engineered(data.load("training"))
-    ranking = explain.explain(load_model(), feature_table(training, features))
+    model = load_model()
+    ranking = explain.explain(model, feature_table(training, features))
     report.update_metrics("shap", ranking)
+    report.update_metrics("mass_tilt", explain_mass_tilt(features, model))
+
+
+def in_region(masses: np.ndarray, name: str) -> np.ndarray:
+    """Return a mask of the events inside one of the mass regions."""
+    low, high = MASS_REGIONS[name]
+    return (masses >= low) & (masses < high)
+
+
+def explain_mass_tilt(features: list[str], model: XGBClassifier) -> dict:
+    """Find out why cuts keep more background at low mass than at high mass.
+
+    Three parts, all on files and models that exist already. Nothing is fitted on the check
+    files, and the final model stays as it is.
+
+    1. SHAP values split the gap in mean log-odds between the lowest and the highest mass
+       region of ``check_correlation.csv`` by feature.
+    2. The out-of-fold scores show whether the training background has the same tilt.
+    3. A model without the feature with the largest share shows what removing the tilt costs.
+    """
+    tables = {
+        name: add_engineered(data.load(name))
+        for name in ("training", "check_agreement", "check_correlation")
+    }
+    training, mass_events = tables["training"], tables["check_correlation"]
+    masses = mass_events["mass"].to_numpy()
+    gap = explain.log_odds_gap(
+        model,
+        feature_table(mass_events, features),
+        in_region(masses, "below"),
+        in_region(masses, "above"),
+    )
+
+    labels = training["signal"].to_numpy()
+    evaluated = is_evaluated(training)
+    out_of_fold = pd.read_parquet(SCORES_PATH)["final"].to_numpy()
+    signal_scores = out_of_fold[evaluated & (labels == 1)]
+    background = labels == 0
+    background_masses = training["mass"].to_numpy()[background]
+    background_scores = out_of_fold[background]
+    sidebands = []
+    for target in SIGNAL_EFFICIENCIES:
+        passed = background_scores > signal_cut(signal_scores, target)
+        sidebands.append(
+            {
+                "signal_efficiency": target,
+                "pass_rate_by_mass": pass_rate_by_mass(background_masses, passed),
+            }
+        )
+
+    top = str(gap.index[0])
+    reduced = [name for name in features if name != top]
+    row, result = evaluate(f"XGBoost, final features without {top}", tables, reduced)
+    reduced_model = fit_all(training, reduced, result.n_trees)
+    reduced_scores = predict(reduced_model, feature_table(mass_events, reduced))
+    reduced_signal = result.predictions[evaluated & (labels == 1)]
+    reduced_points = []
+    for target in SIGNAL_EFFICIENCIES:
+        passed = reduced_scores > signal_cut(reduced_signal, target)
+        reduced_points.append(
+            {"signal_efficiency": target, "pass_rate_by_mass": pass_rate_by_mass(masses, passed)}
+        )
+
+    return {
+        "log_odds_gap": float(gap.sum()),
+        "by_feature": [{"feature": name, "gap": float(value)} for name, value in gap.items()],
+        "training_background": sidebands,
+        "without_top_feature": {
+            "feature": top,
+            "n_trees": result.n_trees,
+            **row,
+            "working_points": reduced_points,
+        },
+    }
 
 
 def run_report() -> None:

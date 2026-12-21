@@ -145,7 +145,16 @@ the agreement check, so part of their score may come from errors in the simulati
   G. Louppe and T. Head show an example of a classifier that passes and still exploits them.
 - **The mass spectrum tilts.** The Cramér-von Mises check passes, but background with a low
   mass passes the cuts more often than background with a high mass. There is no peak at the τ
-  mass, but an analysis would have to model this slope. Share of background that passes:
+  mass, but an analysis would have to model this slope. The next section shows where it
+  comes from.
+- I chose the features with the help of the control channel, so the KS value of the full sample
+  is not completely independent.
+- The data are from 2015 and contain only what the challenge published.
+- This is not an LHCb result.
+
+### Where the mass tilt comes from
+
+Share of background in `check_correlation.csv` that passes the cuts of the final model:
 
 <!-- mass:start -->
 | Signal efficiency | 1600-1750 MeV | 1750-1800 MeV | 1800-1950 MeV |
@@ -153,12 +162,24 @@ the agreement check, so part of their score may come from errors in the simulati
 | 50% | 0.044 [0.035, 0.054] | 0.021 [0.014, 0.028] | 0.017 [0.011, 0.023] |
 | 70% | 0.087 [0.073, 0.100] | 0.060 [0.049, 0.072] | 0.046 [0.037, 0.055] |
 | 90% | 0.253 [0.233, 0.274] | 0.211 [0.192, 0.230] | 0.191 [0.173, 0.208] |
+
+On average, the final model gives background at 1600-1750 MeV a log-odds that is 0.280 higher than at 1800-1950 MeV. SHAP values split this gap by feature. The three largest parts are `dira` 0.216, `VertexChi2` 0.033 and `p2_p` 0.028, so `dira` alone gives 77% of the gap.
+
+The training background has the same tilt. Out of fold, the cuts at 50%, 70% and 90% signal efficiency keep 4.9%, 9.5% and 26.2% of its events below 1750 MeV, and 1.8%, 4.4% and 19.4% of its events above 1800 MeV.
+
+Without `dira`, the model has a weighted AUC of 0.9434 instead of 0.9767, KS 0.033 and CvM 0.00089. Share of background that passes its cuts:
+
+| Signal efficiency | 1600-1750 MeV | 1750-1800 MeV | 1800-1950 MeV |
+| --- | --- | --- | --- |
+| 50% | 0.093 [0.079, 0.106] | 0.069 [0.057, 0.081] | 0.079 [0.067, 0.091] |
+| 70% | 0.180 [0.162, 0.198] | 0.152 [0.135, 0.169] | 0.175 [0.158, 0.191] |
+| 90% | 0.401 [0.378, 0.424] | 0.362 [0.339, 0.384] | 0.380 [0.358, 0.401] |
 <!-- mass:end -->
 
-- I chose the features with the help of the control channel, so the KS value of the full sample
-  is not completely independent.
-- The data are from 2015 and contain only what the challenge published.
-- This is not an LHCb result.
+So the tilt is the price of the most important feature: low-mass background looks more like
+the signal in how well it points back to the collision. I have not found out why. I keep
+`dira`, because the tilt is smooth and a model without it lets much more background through
+at every mass.
 
 ## Reproduce
 
@@ -194,7 +215,9 @@ generated from `reports/metrics.json`.
 - Boosting with a flatness term in the loss (`hep_ml`). It was planned for the case that the
   mass check fails, and it passes.
 - Correcting the simulation with the control channel, which Louppe and Head recommend as the
-  better protocol.
+  better protocol. Here the control channel is the agreement check itself, and I fit nothing on
+  the check files. A correction would need a separate sample of the control channel.
+- Finding out why low-mass background points back to the collision more like the signal does.
 
 ## Data terms
 

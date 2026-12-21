@@ -28,6 +28,26 @@ def explain(model: XGBClassifier, inputs: pd.DataFrame) -> list[dict]:
     return [{"feature": name, "mean_abs_shap": float(v)} for name, v in importance.items()]
 
 
+def log_odds_gap(
+    model: XGBClassifier, inputs: pd.DataFrame, first: np.ndarray, second: np.ndarray
+) -> pd.Series:
+    """Split the difference in mean log-odds between two groups of events by feature.
+
+    The SHAP values of one event add up to its log-odds minus a constant. So the mean
+    log-odds of the first group minus that of the second is exactly the sum of the
+    per-feature differences returned here, largest first.
+
+    Args:
+        model: The classifier to explain.
+        inputs: Its inputs for all events.
+        first: Mask of the events in the first group.
+        second: Mask of the events in the second group.
+    """
+    values = shap.TreeExplainer(model).shap_values(inputs)
+    gap = values[first].mean(axis=0) - values[second].mean(axis=0)
+    return pd.Series(gap, index=inputs.columns).sort_values(key=np.abs, ascending=False)
+
+
 def plot_importance(importance: pd.Series) -> None:
     """Plot the mean absolute SHAP value of the most important features."""
     top = importance.head(N_SHOWN)[::-1]
