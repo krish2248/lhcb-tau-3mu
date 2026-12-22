@@ -4,6 +4,11 @@ An XGBoost classifier that separates simulated τ⁻ → μ⁻μ⁺μ⁻ decays 
 and passes the two physics checks of Kaggle's 2015
 ["Flavours of Physics"](https://www.kaggle.com/c/flavours-of-physics) challenge.
 
+**Interactive version:** [krish2248.github.io/lhcb-tau-3mu](https://krish2248.github.io/lhcb-tau-3mu/),
+where the figures react to you, and a
+[guide that explains the project from scratch](https://krish2248.github.io/lhcb-tau-3mu/beginners.html)
+for readers without a physics or machine-learning background.
+
 <!-- results:start -->
 | Quantity | Value [95% CI] | Five seeds, mean ± std | Requirement |
 | --- | --- | --- | --- |
@@ -196,8 +201,14 @@ uv run tau3mu all
 ```
 
 The tests do not need the data. `tau3mu all` runs the steps `data`, `cv`, `fit`, `checks`,
-`explain` and `report`, which you can also run one by one. All numbers in the tables above are
-generated from `reports/metrics.json`.
+`explain`, `site` and `report`, which you can also run one by one. All numbers in the tables
+above are generated from `reports/metrics.json`.
+
+The interactive page lives in `site/`. It reads `reports/metrics.json` and
+`reports/site_data.json`, which the `site` step writes. That file holds only summaries such as
+histograms and curves, never single events, and a test checks this. GitHub Actions publishes
+the page on every push. To look at it locally, copy the two files into `site/data/` and serve
+the folder, for example with `python -m http.server`.
 
 ## References
 
@@ -209,6 +220,8 @@ generated from `reports/metrics.json`.
   [slides](https://orbi.uliege.be/bitstream/2268/226070/2/slides.pdf)
 - [Starter kit of the challenge](https://github.com/yandexdataschool/flavours-of-physics-start).
   I wrote the metrics myself and compared them with this code on random inputs.
+- The page uses [D3](https://d3js.org) 7.9.2 (ISC licence) and the CMU Serif font (SIL Open
+  Font License), both copied into `site/` with their licence files.
 
 ## Not done
 

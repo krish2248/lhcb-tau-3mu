@@ -1,0 +1,808 @@
+/* Computer Modern, the typeface of physics papers (CMU Serif, SIL Open Font License). */
+@font-face {
+  font-family: "CMU Serif";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/cmu-serif-latin-500-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/cmu-serif-latin-500-italic.woff2) format("woff2");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/cmu-serif-latin-700-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/cmu-serif-latin-700-italic.woff2) format("woff2");
+}
+
+/* Colours. Blue is always real data and orange always simulation. Charts read these too. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #191919;
+  --ink-2: #5e5e5e;
+  --frame: #b8b8b8;
+  --hairline: #e7e7e7;
+  --wash: #f4f4f4;
+  --real: #257de0;
+  --sim: #f47230;
+  --spare: #00b894;
+  --band: 25, 25, 25;
+  --focus: #257de0;
+
+  --serif: "CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-width: 37rem;
+  --figure-width: 60rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #191919;
+    --ink: #efefef;
+    --ink-2: #a3a3a3;
+    --frame: #555555;
+    --hairline: #303030;
+    --wash: #242424;
+    --real: #338ced;
+    --sim: #e76624;
+    --spare: #00a888;
+    --band: 239, 239, 239;
+    --focus: #6aabf1;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 125%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0 1.25rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.55;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+}
+
+main, .title-block, .footer {
+  max-width: var(--text-width);
+  margin: 0 auto;
+}
+
+p, li { hyphens: auto; }
+@media (min-width: 44rem) {
+  p { text-align: justify; }
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--paper);
+  padding: 0.3rem 0.6rem;
+}
+
+code {
+  font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  font-size: 0.8em;
+}
+
+sup, sub { line-height: 0; }
+
+/* The links between the two pages and the code, quiet at the top. */
+.page-nav {
+  max-width: var(--figure-width);
+  margin: 0 auto;
+  padding: 1rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.6rem;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+.page-nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--frame); }
+.page-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* The title block, set the way LaTeX sets \maketitle and the abstract. */
+.title-block {
+  padding-top: 4.5rem;
+  text-align: center;
+}
+.title-block h1 sup {
+  font-size: 0.5em;
+  margin-left: 0.03em;
+}
+.title-block h1 {
+  font-weight: 500;
+  font-size: 2.05rem;
+  line-height: 1.2;
+  margin: 0 0 1rem;
+  text-wrap: balance;
+}
+.byline {
+  margin: 0 auto 2.6rem;
+  max-width: 30rem;
+  font-size: 1rem;
+  text-align: center;
+}
+.abstract {
+  margin: 0 auto 2.5rem;
+  max-width: 32rem;
+  font-size: 0.9rem;
+}
+.abstract h2 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+}
+.abstract p {
+  margin: 0 0 0.7rem;
+  text-align: justify;
+}
+.abstract .colour-note { text-align: center; }
+
+.key {
+  display: inline-block;
+  width: 1.4em;
+  height: 0.5em;
+  border-radius: 2px;
+  vertical-align: 0.1em;
+}
+.key-real { background: var(--real); }
+.key-sim { background: var(--sim); }
+
+/* Sections, numbered like a paper. */
+section { margin: 0 0 2.4rem; }
+h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 2.6rem 0 0.8rem;
+}
+.secnum {
+  display: inline-block;
+  min-width: 1.6em;
+}
+p { margin: 0 0 0.9rem; }
+h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 1.6rem 0 0.5rem;
+}
+ul, ol { padding-left: 1.3rem; }
+li { margin-bottom: 0.35rem; }
+
+.equation {
+  font-size: 1.2rem;
+  margin: 0.4rem 0 1.1rem;
+}
+
+pre {
+  background: var(--wash);
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  border-radius: 3px;
+}
+
+/* Sidenotes: in the margin on wide screens, small notes under the text otherwise. */
+.sn-ref {
+  font-size: 0.65em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 0.1em;
+}
+.sidenote {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin: 0.3rem 0 0.6rem 1.2rem;
+  text-align: left;
+}
+.sn-num {
+  font-size: 0.85em;
+  vertical-align: super;
+  margin-right: 0.3em;
+}
+@media (min-width: 1400px) {
+  .sidenote {
+    float: right;
+    clear: right;
+    width: 13.5rem;
+    margin: 0.2rem -16rem 0.8rem 0;
+  }
+}
+
+/* Figures may be wider than the text, like a full-width figure in a paper. */
+.figure {
+  margin: 1.6rem 0 2rem;
+}
+.figure-wide {
+  width: min(var(--figure-width), calc(100vw - 2.5rem));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+figcaption {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin-top: 0.7rem;
+  max-width: var(--text-width);
+  text-align: left;
+}
+.figure-wide figcaption,
+.figure-wide .readout {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.chart {
+  width: 100%;
+  font-family: var(--sans);
+  position: relative;
+}
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+@media (max-width: 46rem) {
+  .panels { grid-template-columns: minmax(0, 1fr); }
+}
+/* Let grid cells shrink below the width of the chart drawn inside them, so charts can redraw
+   narrower when the window narrows. */
+.panels > *,
+.event-layout > * { min-width: 0; }
+
+/* Plot text and marks. Text always uses the text colours, never the data colours. */
+.chart text {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart .axis-title {
+  fill: var(--ink);
+  font-size: 12.5px;
+}
+.chart .label {
+  fill: var(--ink);
+  font-size: 12.5px;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.chart .label-inverse {
+  fill: var(--paper);
+  font-size: 12.5px;
+}
+.chart .label-quiet {
+  fill: var(--ink-2);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.chart .frame {
+  fill: none;
+  stroke: var(--frame);
+  stroke-width: 1;
+}
+.chart .tick line { stroke: var(--frame); }
+.chart .domain { display: none; }
+.chart .reference {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+}
+.chart .hit { fill: transparent; }
+.chart .hover-line {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+
+/* Legends above the plots: a short line for lines, a small box for bars. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0 0 0.35rem;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.legend-key {
+  display: inline-block;
+  width: 1.1rem;
+  height: 2px;
+}
+.legend-key.box {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+.legend-key.dashed {
+  height: 0;
+  border-top: 1.5px dashed;
+}
+.legend-key.dot,
+.legend-key.ring {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+.legend-key.ring {
+  background: transparent;
+  border: 1.5px solid;
+}
+
+.figure-note {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--ink-2);
+  padding: 1rem 0;
+}
+.load-error {
+  font-family: var(--sans);
+  font-size: 15px;
+  border-left: 3px solid var(--ink);
+  padding: 0.5rem 0.8rem;
+  background: var(--wash);
+}
+
+/* Controls, set in the plain sans of plotting software. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.2rem;
+  margin: 0 0 0.8rem;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+.control-group,
+.controls[role="group"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.controls[role="group"] { gap: 0 0; }
+.control-label {
+  margin-right: 0.6rem;
+  color: var(--ink-2);
+  align-self: center;
+}
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--frame);
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  min-height: 2rem;
+}
+button.seg + button.seg { margin-left: -1px; }
+button.seg:first-of-type { border-radius: 3px 0 0 3px; }
+button.seg:last-of-type { border-radius: 0 3px 3px 0; }
+button.seg[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+  position: relative;
+}
+button.plain {
+  border-radius: 3px;
+  margin-left: 0.8rem;
+}
+button:hover:not([aria-pressed="true"]) { background: var(--wash); }
+button code { font-size: 0.9em; }
+
+.slider {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  max-width: 100%;
+}
+.slider output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 2.6em;
+  display: inline-block;
+}
+input[type="range"] {
+  width: min(12rem, 100%);
+  accent-color: var(--ink);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+input[type="checkbox"] { accent-color: var(--ink); }
+
+.readout {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0.4rem 0 0.6rem;
+  max-width: var(--text-width);
+  min-height: 1.5em;
+  text-align: left;
+}
+.readout b { font-weight: 600; }
+
+/* Figure 1 */
+.event-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1.2rem;
+  align-items: center;
+}
+@media (max-width: 46rem) {
+  .event-layout { grid-template-columns: minmax(0, 1fr); }
+}
+.checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  gap: 0.2rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--hairline);
+  hyphens: manual;
+}
+.checklist li:last-child { border-bottom: 1px solid var(--hairline); }
+.checklist .mark { font-weight: 700; }
+.checklist .what { color: var(--ink-2); font-size: 13px; display: block; }
+
+.chart .track {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.chart .track-other {
+  fill: none;
+  stroke: var(--frame);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+.chart .track-near {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.chart .flight {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.chart .beam {
+  stroke: var(--hairline);
+  stroke-width: 6;
+}
+.chart .station {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.chart .momentum {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  fill: none;
+}
+.chart .extension {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chart .angle-arc {
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  fill: none;
+}
+.chart .cone {
+  fill: var(--ink);
+  fill-opacity: 0.045;
+  stroke: none;
+}
+.drawing {
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0.6, 0.2, 1);
+}
+
+/* The beginners' guide */
+.rarity { display: grid; gap: 0.2rem; }
+.rarity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--hairline);
+}
+.rarity-row:last-child { border-bottom: 1px solid var(--hairline); }
+.rarity-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  text-align: left;
+}
+.rarity-number {
+  margin: 0;
+  font-size: 1.35rem;
+  text-align: left;
+  hyphens: manual;
+}
+.rarity-huge {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.aside-analogy {
+  margin: 1.2rem 0 1.4rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--ink);
+  background: var(--wash);
+  text-align: left;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0 1.4rem;
+}
+@media (max-width: 40rem) {
+  .result-row { grid-template-columns: 1fr; }
+}
+.result { border-top: 2px solid var(--ink); padding-top: 0.4rem; }
+.result-number {
+  font-family: var(--sans);
+  font-size: 2rem;
+  font-weight: 600;
+  margin: 0;
+  text-align: left;
+}
+.result-label {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  margin: 0.2rem 0 0;
+  text-align: left;
+}
+
+.plain-list li, .steps li { margin-bottom: 0.6rem; }
+.steps { padding-left: 1.5rem; }
+
+.glossary {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.45rem 1.2rem;
+  font-size: 0.92rem;
+}
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: 0; }
+@media (max-width: 40rem) {
+  .glossary { grid-template-columns: 1fr; gap: 0.1rem; }
+  .glossary dd { margin-bottom: 0.6rem; }
+}
+
+.faq {
+  border-top: 1px solid var(--hairline);
+  padding: 0.6rem 0;
+}
+.faq:last-of-type { border-bottom: 1px solid var(--hairline); }
+.faq summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.faq p { margin: 0.5rem 0 0.2rem; }
+
+button.plain-answer { border-radius: 3px; }
+button.plain-answer + button.plain-answer { margin-left: 0.4rem; }
+button.plain-answer[data-state="right"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+button.plain-answer[data-state="wrong"] {
+  text-decoration: line-through;
+  color: var(--ink-2);
+}
+button:disabled { cursor: default; }
+button:disabled:not([data-state]) { color: var(--ink-2); }
+.score {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  margin-left: 0.6rem;
+}
+
+/* Quizzes */
+.quiz {
+  margin: 1.2rem 0 1.4rem;
+  padding: 0.8rem 1rem 0.6rem;
+  border-left: 3px solid var(--ink);
+  background: var(--wash);
+}
+.quiz-q { margin: 0 0 0.6rem; text-align: left; }
+.quiz-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-family: var(--sans);
+  font-size: 14px;
+  margin-bottom: 0.5rem;
+}
+.quiz-options button { border-radius: 3px; }
+.quiz-options button[data-state="right"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.quiz-options button[data-state="wrong"] {
+  text-decoration: line-through;
+  color: var(--ink-2);
+}
+.quiz-result {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.quiz-result:empty { display: none; }
+
+/* Table views behind every figure */
+.numbers {
+  margin-top: 0.5rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  max-width: var(--text-width);
+}
+.figure-wide .numbers { margin-left: auto; margin-right: auto; }
+.numbers summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  width: max-content;
+}
+.numbers .table-wrap {
+  max-height: 22rem;
+  overflow: auto;
+  margin-top: 0.4rem;
+  border: 1px solid var(--hairline);
+}
+.numbers table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.numbers th, .numbers td {
+  padding: 0.25rem 0.6rem;
+  text-align: right;
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.numbers th:first-child, .numbers td:first-child { text-align: left; }
+.numbers thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  font-weight: 600;
+}
+
+/* The one tooltip: value first, then what it is. */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--frame);
+  border-radius: 3px;
+  padding: 0.45rem 0.6rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 18rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.tooltip .row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.tooltip .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tooltip .name { color: var(--ink-2); }
+.tooltip .line-key {
+  display: inline-block;
+  width: 0.9rem;
+  height: 2px;
+  flex: none;
+}
+.tooltip .head { color: var(--ink-2); margin-bottom: 0.2rem; }
+
+.refs { font-size: 0.9rem; }
+.refs li { padding-left: 0.2rem; }
+
+.footer {
+  border-top: 1px solid var(--hairline);
+  padding: 1.2rem 0 3rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+.footer p { text-align: center; }
+
+@media (max-width: 40rem) {
+  html { font-size: 112.5%; }
+  .title-block { padding-top: 2.5rem; }
+  .title-block h1 { font-size: 1.7rem; }
+  input[type="range"] { width: min(9rem, 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawing { transition: none; }
+}
+
+@media print {
+  .controls, .numbers, .quiz-options { display: none; }
+}

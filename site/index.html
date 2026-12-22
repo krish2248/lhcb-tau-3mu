@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding τ → μμμ without cheating</title>
+<meta name="description" content="An interactive write-up of a classifier for the decay of a tau lepton into three muons, on the 2015 Flavours of Physics data, with the checks that stop it from cheating.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f47230' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 20 Q18 14 29 6'/%3E%3Cpath d='M6 20 Q19 19 30 17'/%3E%3Cpath d='M6 20 Q17 25 27 30'/%3E%3C/g%3E%3Ccircle cx='6' cy='20' r='3' fill='%23191919'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/cmu-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/d3.v7.9.2.min.js" defer></script>
+<script src="event.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#introduction">Skip to the text</a>
+<nav class="page-nav" aria-label="Pages">
+  <a href="./" aria-current="page">Interactive paper</a>
+  <a href="beginners.html">Explained from scratch</a>
+  <a href="https://github.com/krish2248/lhcb-tau-3mu">Code</a>
+</nav>
+
+<header class="title-block">
+  <h1>Finding τ<sup>−</sup> → μ<sup>−</sup>μ<sup>+</sup>μ<sup>−</sup> without cheating</h1>
+  <p class="byline">An interactive write-up of my classifier for the 2015 <i>Flavours of Physics</i> data.
+    <a href="https://github.com/krish2248/lhcb-tau-3mu">Code and full pipeline on GitHub</a>.</p>
+
+  <section class="abstract" aria-labelledby="abstract-title">
+    <h2 id="abstract-title">Abstract</h2>
+    <p>A tau lepton decaying into three muons would be new physics. Nobody has seen it, so the
+      signal I train on is simulated, while the background is real LHCb data. That mix lets a
+      classifier cheat in two ways: it can learn to tell simulation from real data, or it can
+      learn the mass. My XGBoost model reaches a weighted AUC of <b data-bind="auc">…</b> and
+      passes both checks against these shortcuts, with a KS distance of <b data-bind="ks">…</b>
+      (limit 0.09) and a Cramér–von Mises value of <b data-bind="cvm">…</b> (limit 0.002).
+      Every result on this page is read from the files that the code in the repository writes,
+      and most figures react when you use them.</p>
+    <p class="colour-note">New to particle physics or machine learning? Start with the
+      <a href="beginners.html">guide that explains it from scratch</a>.</p>
+    <p class="colour-note">On every figure, <span class="key key-real"></span> blue is
+      <b>real data</b> and <span class="key key-sim"></span> orange is <b>simulation</b>.</p>
+  </section>
+</header>
+
+<main>
+<figure class="figure figure-wide" id="fig-event">
+  <div class="controls">
+    <span class="control-group" role="group" aria-label="Kind of candidate">
+      <button type="button" class="seg" data-kind="signal" aria-pressed="true">τ-like candidate</button>
+      <button type="button" class="seg" data-kind="background" aria-pressed="false">Background candidate</button>
+    </span>
+    <button type="button" class="plain" data-action="redraw">Draw another</button>
+  </div>
+  <div class="event-layout">
+    <div class="chart" data-chart="event"></div>
+    <ul class="checklist" aria-live="polite"></ul>
+  </div>
+  <figcaption><b>Figure 1.</b> A schematic, not a real event. The classifier never sees a picture
+    like this: it sees numbers that describe it. Three of the numbers it relies on most say
+    whether the candidate points back to the collision (<code>dira</code>), whether its three
+    tracks meet in one point (<code>VertexChi2</code>) and whether other tracks are close by
+    (isolation). Switch between the two kinds of candidate to see what changes.</figcaption>
+</figure>
+
+<section id="introduction">
+  <h2><span class="secnum">1</span>A decay nobody has seen</h2>
+  <p>The tau is the heaviest of the three charged leptons, the electron’s two heavier
+    siblings.<span class="sn-ref" aria-hidden="true">1</span><span class="sidenote" role="note"><span class="sn-num">1</span>The tau was discovered at SLAC in 1975 by Martin Perl’s group (Phys. Rev. Lett. 35 (1975) 1489). Perl shared the 1995 Nobel Prize in Physics for it.</span>
+    It weighs about 1777&nbsp;MeV, some 3,500 times the electron and 17 times the muon, and it
+    lives for about 0.29 picoseconds.<span class="sn-ref" aria-hidden="true">2</span><span class="sidenote" role="note"><span class="sn-num">2</span>Light covers about 87 micrometres in that time. At the LHC the tau moves close to the speed of light, and time dilation stretches its flight to millimetres. All three values: Particle Data Group, pdg.lbl.gov.</span>
+    It normally decays into lighter particles plus neutrinos. Decaying into three muons and
+    nothing else would mean that a lepton changes its flavour, and in the Standard Model that
+    is so rare that no experiment could ever see it.</p>
+  <p>So any sighting would be new physics. LHCb searched for it in its first run and found
+    nothing, which sets an upper limit on how often it can happen. Figure&nbsp;2 shows how much room
+    that leaves.</p>
+
+  <figure class="figure figure-wide" id="fig-scale">
+    <div class="chart" data-chart="scale"></div>
+    <figcaption><b>Figure 2.</b> How often a tau decays in a given way (the branching
+      fraction), on a logarithmic scale. For τ → μμμ, every value right of the LHCb limit is
+      excluded at 90% confidence, and the Standard Model value sits far to the left, so a
+      decay found anywhere in between would be new physics. The ordinary decay into one muon
+      and two neutrinos is shown for scale. Hover a marker for its source.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="scale"></div></details>
+  </figure>
+
+  <p>In 2015 the search became a Kaggle challenge, with real LHCb data. The challenge came
+    with two checks, because the data make cheating easy. This page goes
+    through the data, the checks, and how my model passes them.</p>
+</section>
+
+<section id="data">
+  <h2><span class="secnum">2</span>The data, and the shortcut in it</h2>
+  <p>The training file has <b data-bind="n-background">…</b> background events and
+    <b data-bind="n-signal">…</b> signal events. The background is real: candidates recorded by
+    LHCb in a mass range where this decay cannot appear. The signal is simulated, because there
+    is no real signal to learn from. Figure&nbsp;3 shows where each of them lies in mass.</p>
+
+  <figure class="figure" id="fig-shortcut">
+    <div class="controls" role="group" aria-label="Vertical scale">
+      <button type="button" class="seg" data-scale="linear" aria-pressed="true">Linear</button>
+      <button type="button" class="seg" data-scale="log" aria-pressed="false">Logarithmic</button>
+    </div>
+    <div class="chart" data-chart="shortcut"></div>
+    <figcaption><b>Figure 3.</b> Mass of the training events, in 5&nbsp;MeV bins. The real
+      background has a hole exactly where the simulated signal peaks, so the mass alone would
+      separate them almost perfectly, and it would teach the classifier nothing about the
+      decay. That is why the <code>mass</code> column is forbidden.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="shortcut"></div></details>
+  </figure>
+
+  <p>Leaving out the mass column does not leave out the mass. A particle with momentum <i>p</i>
+    that lives for a time <i>t</i> flies a distance <i>L</i>, and these three are related by its
+    mass:</p>
+  <math display="block" class="equation"><mi>m</mi><mo>=</mo><mfrac><mrow><mi>p</mi><mspace width="0.15em"/><mi>c</mi><mspace width="0.1em"/><mi>t</mi></mrow><mi>L</mi></mfrac></math>
+  <p>Momentum, lifetime and flight distance are all columns in the file.</p>
+
+  <figure class="figure" id="fig-hidden">
+    <div class="chart" data-chart="hidden"></div>
+    <figcaption><b>Figure 4.</b> The mass rebuilt from momentum, lifetime and flight distance
+      against the real mass, for the real background events of the mass check. The colour bar
+      shows how many events each cell holds. The correlation is <b data-bind="rebuilt-r">…</b>. Both lifetime and
+      flight distance also turn out to be badly simulated (section 4), so the final model uses
+      neither.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="hidden"></div></details>
+  </figure>
+</section>
+
+<section id="quality">
+  <h2><span class="secnum">3</span>Measuring quality: a coin flip scores 0.7</h2>
+  <div class="quiz" data-quiz="random">
+    <p class="quiz-q">Before reading on: what does a classifier that guesses at random score in
+      the challenge’s metric?</p>
+    <div class="quiz-options" role="group" aria-label="Answers">
+      <button type="button" data-answer="0.5">0.5</button>
+      <button type="button" data-answer="0.7">0.7</button>
+      <button type="button" data-answer="0.85">0.85</button>
+    </div>
+    <p class="quiz-result" aria-live="polite"></p>
+  </div>
+  <p>The challenge scores a classifier with a weighted area under the ROC curve. The ROC curve
+    shows which share of the background (false positive rate) passes a cut that keeps a given
+    share of the signal (true positive rate). The plot is cut into horizontal bands at signal
+    efficiencies of 20, 40, 60 and 80%, and the area in each band counts 4, 3, 2, 1 and 0
+    times. A search for a very rare decay only uses tight cuts, so the bottom band matters most
+    and the top band not at all. The diagonal of a random guess fills 90% of the bottom band, which counts four
+    times, but only 10% of the top one, which counts nothing, so it scores 0.7 and not 0.5.</p>
+
+  <figure class="figure figure-wide" id="fig-roc">
+    <div class="controls">
+      <label class="slider">Keep <output data-out="roc-eff">50%</output> of the signal
+        <input type="range" min="0.05" max="0.95" step="0.01" value="0.5" data-input="roc-eff" aria-label="Share of signal kept by the cut in Figure 5"></label>
+      <label class="check"><input type="checkbox" data-input="roc-log"> Logarithmic false positive rate</label>
+    </div>
+    <div class="panels">
+      <div class="chart" data-chart="roc"></div>
+      <div class="chart" data-chart="scores"></div>
+    </div>
+    <p class="readout" data-readout="roc" aria-live="polite"></p>
+    <figcaption><b>Figure 5.</b> Left: ROC curves of my final model and of the challenge’s
+      baseline, with the bands and their weights shaded. Right: the classifier output for
+      signal and background. Move the slider: the cut moves on the right and the working point
+      moves along the curve on the left. Both are out-of-fold: every event is scored by a model
+      that never saw it.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="roc"></div></details>
+  </figure>
+</section>
+
+<section id="agreement">
+  <h2><span class="secnum">4</span>Simulation against reality</h2>
+  <p>If the simulation gets a column slightly wrong, that column tells simulation from real
+    data, and since all signal is simulated and all background real, it also tells signal from
+    background. The classifier would score well and learn nothing true. The test for this uses
+    a different decay that really happens, D<sub>s</sub><sup>+</sup> → φ(μ<sup>+</sup>μ<sup>−</sup>)π<sup>+</sup>,
+    for which there are both real and simulated events. A fair classifier gives both the same
+    output.<span class="sn-ref" aria-hidden="true">3</span><span class="sidenote" role="note"><span class="sn-num">3</span>The real events carry sPlot weights, which subtract the background under the D<sub>s</sub> peak. <b data-bind="negative-share">…</b> of them are negative.</span></p>
+
+  <div class="quiz" data-quiz="weights">
+    <p class="quiz-q">Guess: what share of the real control-channel events has a negative
+      weight?</p>
+    <div class="quiz-options" role="group" aria-label="Answers">
+      <button type="button" data-answer="low">About 5%</button>
+      <button type="button" data-answer="mid">About 30%</button>
+      <button type="button" data-answer="high">Over half</button>
+    </div>
+    <p class="quiz-result" aria-live="polite"></p>
+  </div>
+
+  <p>My first XGBoost model, on all 45 allowed columns, failed this test. So I measured, column
+    by column, how differently the simulation and the real data are distributed, and dropped
+    the worst ones. Three limits were fixed before I trained any of these models, and the code
+    keeps the loosest one that passes.</p>
+
+  <figure class="figure figure-wide" id="fig-features">
+    <div class="controls" role="group" aria-label="Limit on the distance of a single column">
+      <span class="control-label">Limit</span>
+      <button type="button" class="seg" data-limit="0.09" aria-pressed="false">0.09</button>
+      <button type="button" class="seg" data-limit="0.07" aria-pressed="false">0.07</button>
+      <button type="button" class="seg" data-limit="0.05" aria-pressed="true">0.05</button>
+    </div>
+    <p class="readout" data-readout="features" aria-live="polite"></p>
+    <div class="chart" data-chart="features"></div>
+    <figcaption><b>Figure 6.</b> KS distance between real and simulated control-channel events
+      for each allowed column, measured on a random half of the events. Grey columns are
+      dropped at the chosen limit. The readout shows what the model on the kept columns
+      scores.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="features"></div></details>
+  </figure>
+
+  <figure class="figure figure-wide" id="fig-agreement">
+    <div class="panels">
+      <div class="chart" data-chart="agreement"></div>
+      <div class="chart" data-chart="cdf"></div>
+    </div>
+    <figcaption><b>Figure 7.</b> The final model’s output on real and simulated
+      control-channel events. Left: the distributions (the real one can dip below zero because
+      of the negative weights). Right: the same as cumulative distributions. The KS distance is
+      their largest vertical gap, marked in the plot: <b data-bind="ks">…</b>, below the limit
+      of 0.09.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="agreement"></div></details>
+  </figure>
+</section>
+
+<section id="choice">
+  <h2><span class="secnum">5</span>The best scores fail</h2>
+  <p>Every model I tried, in one plot. Further up is better at separating signal from
+    background; further right treats real and simulated events more differently.</p>
+  <figure class="figure" id="fig-ablation">
+    <div class="chart" data-chart="ablation"></div>
+    <figcaption><b>Figure 8.</b> Weighted AUC against the agreement check for every XGBoost
+      variant. Filled points pass both checks, open points fail. The models with the highest
+      scores are the ones that fail, so part of their score may come from errors of the
+      simulation. The final model gives up about 0.01 in AUC to pass. Two variants with extra
+      engineered columns sit almost exactly on top of it; hover there to see all three. The challenge’s baseline
+      is off the chart at <b data-bind="baseline-auc">…</b>.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="ablation"></div></details>
+  </figure>
+</section>
+
+<section id="mass">
+  <h2><span class="secnum">6</span>Does the classifier carve out a peak?</h2>
+  <p>A search looks for a bump in the mass spectrum at the tau mass. A classifier that likes
+    certain masses can make such a bump out of pure background. The challenge measures this
+    with a Cramér–von Mises statistic on real background events; mine is
+    <b data-bind="cvm">…</b>, below the limit of 0.002. The plot below lets you look for
+    yourself: cut harder, and see which background survives.</p>
+
+  <figure class="figure figure-wide" id="fig-masscut">
+    <div class="controls">
+      <label class="slider">Keep <output data-out="mass-eff">50%</output> of the signal
+        <input type="range" min="0" max="19" step="1" value="9" data-input="mass-eff" aria-label="Share of signal kept by the cut in Figure 9"></label>
+      <span class="control-group" role="group" aria-label="Model">
+        <button type="button" class="seg" data-model="final" aria-pressed="true">Final model</button>
+        <button type="button" class="seg" data-model="without_top_feature" aria-pressed="false">Without <code>dira</code></button>
+      </span>
+    </div>
+    <p class="readout" data-readout="masscut" aria-live="polite"></p>
+    <div class="chart" data-chart="masscut"></div>
+    <figcaption><b>Figure 9.</b> Top: the background mass spectrum of the mass check, before
+      the cut and after it. The bump between 1750 and 1800&nbsp;MeV is in the file before any cut.
+      Bottom: the share of background passing the cut in each 10&nbsp;MeV bin, with its
+      statistical uncertainty (one standard deviation); grey shows the other model for comparison. No peak appears at the tau
+      mass, but the final model lets low-mass background through more often: the spectrum
+      tilts. Without <code>dira</code> the tilt almost goes away, and far more background
+      passes everywhere.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="masscut"></div></details>
+  </figure>
+
+  <p>Where does the tilt come from? SHAP values split the model’s output, in log-odds, into
+    one part per column, and these parts add up exactly. So the gap between the average output
+    for low-mass and for high-mass background splits into one part per column too.</p>
+
+  <figure class="figure" id="fig-tilt">
+    <div class="chart" data-chart="tilt"></div>
+    <figcaption><b>Figure 10.</b> How much each column adds to the gap in average log-odds
+      between background at 1600–1750&nbsp;MeV and at 1800–1950&nbsp;MeV. <code>dira</code>
+      alone gives <b data-bind="dira-share">…</b>: low-mass background points back to the
+      collision more like signal does. Why, I do not know yet.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="tilt"></div></details>
+  </figure>
+</section>
+
+<section id="efficiency">
+  <h2><span class="secnum">7</span>Passing the check is not the end</h2>
+  <p>A KS distance below 0.09 does not mean that real data and simulation are treated exactly
+    alike. One more test: apply a cut and compare how much of the real and of the simulated
+    control channel passes.</p>
+  <figure class="figure" id="fig-ratio">
+    <div class="chart" data-chart="ratio"></div>
+    <figcaption><b>Figure 11.</b> Efficiency on real data divided by efficiency on simulation,
+      for cuts that keep a given share of the simulated tau signal. Only the three points
+      carry 95% bootstrap intervals; the line between them has none, and at very tight cuts
+      few events pass, so it is less certain there. Where an interval misses 1, the difference is significant: at tight
+      cuts fewer real events pass, at loose cuts more. A real analysis would correct the
+      signal efficiency for this.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="ratio"></div></details>
+  </figure>
+</section>
+
+<section id="features-used">
+  <h2><span class="secnum">8</span>What the classifier looks at</h2>
+  <figure class="figure" id="fig-shap">
+    <div class="chart" data-chart="shap"></div>
+    <figcaption><b>Figure 12.</b> The 15 most important of the 26 columns, by mean absolute SHAP
+      value: how far a column moves a prediction on average, in log-odds.</figcaption>
+    <details class="numbers"><summary>Show the numbers</summary><div data-table="shap"></div></details>
+  </figure>
+  <p>The top three make physical sense. <code>dira</code> is the cosine of the angle between the
+    candidate’s momentum and the line from the collision to its decay point: a real tau comes
+    from the collision, so the two line up. <code>VertexChi2</code> says how well the three
+    tracks fit a common decay point: three muons from one tau meet in one point, a random
+    combination does not. <code>ISO_SumBDT</code> is one of the isolation variables, which measure whether other
+    tracks in the event look as if they come from the same decay as the candidate’s muons:
+    background muons often come from heavier hadrons that also produce other charged
+    particles. These are the three
+    things Figure&nbsp;1 shows.</p>
+</section>
+
+<section id="limits">
+  <h2><span class="secnum">9</span>What this does not show</h2>
+  <ul>
+    <li>The signal is simulated. Measured on real signal, the quality could be lower.</li>
+    <li>Passing the agreement check is necessary, not sufficient: G. Louppe and T. Head show a
+      classifier that passes and still exploits errors of the simulation.</li>
+    <li>The background mass spectrum tilts after tight cuts (Figure&nbsp;9). An analysis would
+      have to model that slope.</li>
+    <li>I chose the columns with the help of the control channel, so its check is not fully
+      independent.</li>
+    <li>The data are from 2015, and this is not an LHCb result.</li>
+  </ul>
+</section>
+
+<section id="reproduce">
+  <h2><span class="secnum">10</span>Run it yourself</h2>
+  <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and a Kaggle account that has
+    accepted the <a href="https://www.kaggle.com/c/flavours-of-physics/rules">competition
+    rules</a>. The full run takes about a quarter of an hour.</p>
+<pre><code>git clone https://github.com/krish2248/lhcb-tau-3mu.git
+cd lhcb-tau-3mu
+uv sync
+uv run kaggle auth login
+uv run tau3mu all</code></pre>
+  <p>The data are not part of the repository and not part of this page: the competition rules
+    allow their use “solely for the purpose and duration of the Competition” and do not allow
+    passing them on. This page shows only summaries of them, such as histograms and curves.</p>
+</section>
+
+<section id="references">
+  <h2>References</h2>
+  <ol class="refs">
+    <li>LHCb collaboration, <i>Search for the lepton flavour violating decay τ<sup>−</sup> → μ<sup>−</sup>μ<sup>+</sup>μ<sup>−</sup></i>, JHEP 02 (2015) 121, <a href="https://arxiv.org/abs/1409.8548">arXiv:1409.8548</a>.</li>
+    <li>D. Rousseau and A. Ustyuzhanin, <i>Machine Learning scientific competitions and datasets</i>, <a href="https://arxiv.org/abs/2012.08520">arXiv:2012.08520</a>.</li>
+    <li>G. Louppe and T. Head, <i>Classification with a control channel</i>, <a href="https://orbi.uliege.be/bitstream/2268/226070/2/slides.pdf">slides</a>.</li>
+    <li>M. L. Perl et al., <i>Evidence for anomalous lepton production in e<sup>+</sup>e<sup>−</sup> annihilation</i>, Phys. Rev. Lett. 35 (1975) 1489.</li>
+    <li>Particle Data Group, <i>Review of Particle Physics</i>, <a href="https://pdg.lbl.gov">pdg.lbl.gov</a>.</li>
+    <li>Kaggle, <a href="https://www.kaggle.com/c/flavours-of-physics"><i>Flavours of Physics: Finding τ → μμμ</i></a>, 2015.</li>
+  </ol>
+</section>
+</main>
+
+<footer class="footer">
+  <p>A personal project, not affiliated with LHCb or CERN.
+    <a href="https://github.com/krish2248/lhcb-tau-3mu">Source on GitHub</a>.</p>
+</footer>
+
+<div class="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

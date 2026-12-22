@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from xgboost import XGBClassifier
 
-from tau3mu import data, explain, plots, report
+from tau3mu import data, explain, plots, report, site
 from tau3mu.features import (
     BASELINE_FEATURES,
     ENGINEERED,
@@ -28,6 +28,7 @@ from tau3mu.uncertainty import (
 RESULT_DIR = data.CACHE_DIR.parent / "results"
 SCORES_PATH = RESULT_DIR / "out_of_fold.parquet"
 MODEL_PATH = RESULT_DIR / "model.json"
+REDUCED_PATH = RESULT_DIR / "without_top_feature.npz"
 
 MIN_ANN_MUON = 0.4  # the official metric only counts training events above this value
 FEATURE_KS_LIMITS = (0.09, 0.07, 0.05)
@@ -42,6 +43,15 @@ SPEED_OF_LIGHT = 299.792458  # mm / ns
 def is_evaluated(training: pd.DataFrame) -> np.ndarray:
     """Return a mask of the training events that the official metric counts."""
     return training["min_ANNmuon"].to_numpy() > MIN_ANN_MUON
+
+
+def rebuilt_mass(events: pd.DataFrame) -> pd.Series:
+    """Return momentum x lifetime / flight distance: the mass, rebuilt from other columns.
+
+    Only a diagnostic, never a feature.
+    """
+    momentum = events["p0_p"] + events["p1_p"] + events["p2_p"]
+    return momentum * events["LifeTime"] * SPEED_OF_LIGHT / events["FlightDistance"]
 
 
 def signal_cut(signal_scores: np.ndarray, target: float) -> float:
@@ -69,10 +79,8 @@ def run_data() -> None:
     summary["negative_weight_share"] = float((real_weights < 0).mean())
     summary["evaluated_events"] = int(is_evaluated(tables["training"]).sum())
 
-    # mass = momentum * lifetime / distance. This is only a diagnostic, never a feature.
     events = tables["check_correlation"]
-    momentum = events["p0_p"] + events["p1_p"] + events["p2_p"]
-    rebuilt = momentum * events["LifeTime"] * SPEED_OF_LIGHT / events["FlightDistance"]
+    rebuilt = rebuilt_mass(events)
     summary["mass_from_other_columns"] = {
         "correlation": float(np.corrcoef(rebuilt, events["mass"])[0, 1]),
         "rms_difference_mev": float((rebuilt - events["mass"]).std()),
@@ -410,6 +418,7 @@ def explain_mass_tilt(features: list[str], model: XGBClassifier) -> dict:
     reduced_model = fit_all(training, reduced, result.n_trees)
     reduced_scores = predict(reduced_model, feature_table(mass_events, reduced))
     reduced_signal = result.predictions[evaluated & (labels == 1)]
+    np.savez(REDUCED_PATH, out_of_fold=result.predictions, mass_scores=reduced_scores)
     reduced_points = []
     for target in SIGNAL_EFFICIENCIES:
         passed = reduced_scores > signal_cut(reduced_signal, target)
@@ -428,6 +437,102 @@ def explain_mass_tilt(features: list[str], model: XGBClassifier) -> dict:
             "working_points": reduced_points,
         },
     }
+
+
+def run_site() -> None:
+    """Write the histograms and curves that the interactive page draws."""
+    if not REDUCED_PATH.exists():
+        raise FileNotFoundError(f"{REDUCED_PATH} not found. Run 'uv run tau3mu explain' first.")
+    features = report.read_metrics()["selection"]["final_features"]
+    raw_training = data.load("training")
+    training = add_engineered(raw_training)
+    control = add_engineered(data.load("check_agreement"))
+    mass_events = add_engineered(data.load("check_correlation"))
+    model = load_model()
+
+    labels = training["signal"].to_numpy()
+    evaluated = is_evaluated(training)
+    out_of_fold = pd.read_parquet(SCORES_PATH)
+    final_scores = out_of_fold["final"].to_numpy()
+    reduced = np.load(REDUCED_PATH)
+
+    # Quality: the ROC curves and the output distributions of signal and background.
+    score_edges = np.linspace(0, 1, 51)
+    quality = {
+        "roc": {
+            name: site.roc_points(labels[evaluated], out_of_fold[name].to_numpy()[evaluated])
+            for name in ("final", "baseline")
+        },
+        "score_edges": score_edges.tolist(),
+        "signal": site.histogram(final_scores[evaluated & (labels == 1)], score_edges),
+        "background": site.histogram(final_scores[evaluated & (labels == 0)], score_edges),
+    }
+
+    # The shortcut in the data: the background has no events around the tau mass.
+    masses = training["mass"].to_numpy()
+    mass_edges = np.arange(1450, 1951, 5)
+    background_masses = masses[labels == 0]
+    shortcut = {
+        "edges": mass_edges.tolist(),
+        "signal": site.histogram(masses[labels == 1], mass_edges),
+        "background": site.histogram(background_masses, mass_edges),
+        "gap": site.largest_gap(background_masses, 1700, 1850),
+    }
+
+    # The hidden mass: momentum x lifetime / flight distance against the real mass.
+    square_edges = np.arange(1600, 1951, 10)
+    hidden = {
+        "edges": square_edges.tolist(),
+        "counts": site.histogram_2d(
+            mass_events["mass"].to_numpy(), rebuilt_mass(mass_events).to_numpy(), square_edges
+        ),
+    }
+
+    # Agreement: the classifier output on real and simulated control-channel events.
+    real = control["signal"].to_numpy() == 0
+    weights = control["weight"].to_numpy()
+    control_scores = predict(model, feature_table(control, features))
+    grid = np.linspace(0, 1, 401)
+    agreement = {
+        "edges": score_edges.tolist(),
+        "real": site.density(control_scores[real], score_edges, weights[real]),
+        "simulated": site.density(control_scores[~real], score_edges, weights[~real]),
+        "grid": grid.tolist(),
+        "cdf_real": site.weighted_cdf(control_scores[real], weights[real], grid),
+        "cdf_simulated": site.weighted_cdf(control_scores[~real], weights[~real], grid),
+    }
+
+    # Cuts at many signal efficiencies: background mass spectra and control-channel efficiency.
+    targets = [round(value, 2) for value in np.arange(0.05, 1.0001, 0.05)]
+    mass_scores = predict(model, feature_table(mass_events, features))
+    check_masses = mass_events["mass"].to_numpy()
+    bin_edges = np.arange(1600, 1951, 10)
+    final_signal = final_scores[evaluated & (labels == 1)]
+    reduced_signal = reduced["out_of_fold"][evaluated & (labels == 1)]
+    final_cuts = [signal_cut(final_signal, target) for target in targets]
+    reduced_cuts = [signal_cut(reduced_signal, target) for target in targets]
+    cuts = {
+        "signal_efficiency": targets,
+        "mass_edges": bin_edges.tolist(),
+        "all": site.histogram(check_masses, bin_edges),
+        "final": site.pass_counts(check_masses, mass_scores, final_cuts, bin_edges),
+        "without_top_feature": site.pass_counts(
+            check_masses, reduced["mass_scores"], reduced_cuts, bin_edges
+        ),
+        "real": site.efficiencies(control_scores[real], weights[real], final_cuts),
+        "simulated": site.efficiencies(control_scores[~real], weights[~real], final_cuts),
+    }
+
+    content = {
+        "allowed_features": feature_names(raw_training.columns),
+        "quality": quality,
+        "shortcut": shortcut,
+        "hidden_mass": hidden,
+        "agreement": agreement,
+        "cuts": cuts,
+    }
+    site.save(report.round_floats(content))
+    print(f"Saved {site.SITE_DATA_PATH}.")
 
 
 def run_report() -> None:

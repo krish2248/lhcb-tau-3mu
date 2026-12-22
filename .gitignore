@@ -1,6 +1,6 @@
 # Competition data and third-party code are never committed
-data/
-vendor/
+/data/
+/vendor/
 
 # Python
 .venv/
@@ -16,3 +16,6 @@ build/
 .env
 kaggle.json
 access_token
+
+# local preview copies of the result files for the page
+site/data/

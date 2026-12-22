@@ -11,6 +11,7 @@ STEPS = {
     "fit": pipeline.run_fit,
     "checks": pipeline.run_checks,
     "explain": pipeline.run_explain,
+    "site": pipeline.run_site,
     "report": pipeline.run_report,
 }
 
