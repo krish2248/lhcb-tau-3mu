@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finding τ → μμμ, explained from scratch</title>
+<title>Searching for τ → μμμ, explained from scratch</title>
 <meta name="description" content="A beginner's guide to a machine-learning project on particle-physics data: what a tau is, why its decay into three muons would be new physics, and how a classifier can cheat and be caught.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f47230' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 20 Q18 14 29 6'/%3E%3Cpath d='M6 20 Q19 19 30 17'/%3E%3Cpath d='M6 20 Q17 25 27 30'/%3E%3C/g%3E%3Ccircle cx='6' cy='20' r='3' fill='%23191919'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/cmu-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,7 +13,7 @@
 <script src="beginners.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#question">Skip to the text</a>
+<a class="skip" href="#main">Skip to the text</a>
 <nav class="page-nav" aria-label="Pages">
   <a href="./">Interactive paper</a>
   <a href="beginners.html" aria-current="page">Explained from scratch</a>
@@ -21,21 +21,22 @@
 </nav>
 
 <header class="title-block">
-  <h1>Finding a decay nobody has seen, explained from scratch</h1>
+  <h1>Searching for a decay nobody has seen, explained from scratch</h1>
   <p class="byline">A guide to my project for anyone curious. You need no physics and no machine
     learning to follow it. The <a href="./">interactive paper</a> has the full version with all
     the figures.</p>
 </header>
 
-<main>
+<main id="main">
 <section id="question">
   <h2><span class="secnum">1</span>The question in one paragraph</h2>
   <p>Physicists have a theory, the Standard Model, that describes the smallest building blocks
     of nature extremely well. It says that one particular particle, the tau, almost never turns
     into three muons: so rarely that no experiment could ever catch it. If an experiment did
     catch it, the theory would be incomplete, and that would be a big discovery. My project
-    builds the filter that such a search needs: a program that looks at millions of recorded
-    particle collisions and picks out the few that look like a tau turning into three muons.
+    builds the filter that such a search needs: a program that scores candidate decays found in
+    recorded particle collisions and keeps the few that look like a tau turning into three
+    muons.
     The hard part is not building a filter that scores well. It is building one that does not
     cheat.</p>
 </section>
@@ -45,8 +46,9 @@
   <p>Everything around you is made of atoms, and atoms contain electrons. The electron has two
     heavier cousins: the <b>muon</b>, about 200 times heavier, and the <b>tau</b>, about 3,500
     times heavier.<span class="sn-ref" aria-hidden="true">1</span><span class="sidenote" role="note"><span class="sn-num">1</span>Masses from the Particle Data Group: electron 0.511 MeV, muon 105.7 MeV, tau about 1777 MeV. MeV is the unit physicists use for the mass of particles.</span>
-    You do not meet them in daily life, because heavy particles fall apart into lighter ones
-    almost at once. Physicists call this a <b>decay</b>. A muon lives about two millionths of a
+    You do not find them in ordinary matter, because they fall apart into lighter particles
+    almost at once. Physicists call this a <b>decay</b>. (Muons from cosmic rays rain through
+    you all the time, but each one lives only briefly.) A muon lives about two millionths of a
     second; a tau lives less than a millionth of a millionth of a second.</p>
   <p>A tau normally decays into lighter particles plus <b>neutrinos</b>, ghostly particles that
     fly through the detector, and the Earth, without leaving a trace. What it should
@@ -60,19 +62,21 @@
         <p class="rarity-number">about 17 in 100</p>
       </div>
       <div class="rarity-row">
-        <p class="rarity-label">A tau decaying into three muons: the most it can be, according to the LHCb experiment’s search</p>
-        <p class="rarity-number">fewer than 1 in 22 million</p>
+        <p class="rarity-label">A tau decaying into three muons: the upper limit (90% confidence) from the LHCb search this challenge is based on</p>
+        <p class="rarity-number">at most about 1 in 22 million</p>
       </div>
       <div class="rarity-row">
-        <p class="rarity-label">A tau decaying into three muons: what the Standard Model expects</p>
-        <p class="rarity-number rarity-huge">1 in 10,000,000,000,000,000,000,000,000,000,000,000,000,000 or even rarer</p>
+        <p class="rarity-label">A tau decaying into three muons: what the Standard Model (with neutrino masses) expects</p>
+        <p class="rarity-number">1 in 10<sup>40</sup> or even rarer</p>
+        <p class="rarity-zeros" aria-hidden="true">that is 1 in 10,000,000,000,000,000,000,000,000,000,000,000,000,000</p>
       </div>
     </div>
     <figcaption><b>Figure 1.</b> How often a tau decays in a given way. Sources: Particle Data
       Group for the ordinary decay; LHCb, JHEP 02 (2015) 121, for the limit and the Standard
       Model value (10<sup>−40</sup> or smaller). The gap between the last two lines is where new
       physics could hide: several theories that go beyond the Standard Model predict rates big
-      enough to be seen.</figcaption>
+      enough to be seen. Belle had already set a limit about twice as strict as LHCb’s, and later
+      searches are tighter still.</figcaption>
   </figure>
 </section>
 
@@ -83,10 +87,11 @@
     measures the tracks of the charged particles that fly through it, like a very fast camera
     that records lines instead of pictures.</p>
   <p>A search does not look at whole collisions. It looks at <b>candidates</b>: groups of three
-    muon tracks that might have come from one tau. Almost all candidates are fakes, three
-    unrelated tracks that happen to look like a group. These fakes are the <b>background</b>.
-    The real thing, if it exists, is the <b>signal</b>. Each candidate in the data comes as one
-    row of <b data-bind="n-columns">…</b> numbers: how fast its tracks are, where they start, how
+    muon tracks that might have come from one tau. Almost all candidates are look-alikes: three
+    tracks that did not come from one tau but happen to look like a group. These look-alikes are
+    the <b>background</b>. The real thing, if it exists, is the <b>signal</b>. Each candidate in
+    the data comes as one row of <b data-bind="n-columns">…</b> columns, almost all of them
+    measurements: how fast its tracks are, where they start, how
     well they fit together, how many other tracks are close by, and so on.</p>
 
   <figure class="figure figure-wide" id="fig-event">
@@ -97,8 +102,10 @@
     <div class="chart" data-chart="event"></div>
     <figcaption><b>Figure 2.</b> A drawing, not real data. Left, the point where two protons
       crashed. A tau would fly a tiny distance from there, unseen, and break into three muons
-      (the coloured tracks). Three clues tell a real decay from a fake: its tracks start in one
-      point, it points back to the crash, and no other tracks run close to it. Switch to the
+      (the coloured tracks). Three clues tell a real decay from a look-alike: its tracks start in
+      one point, it points back to the crash, and no other tracks run close to it. The tau-like
+      candidate is orange, the colour this site uses for simulation, because every tau the
+      classifier learns from is simulated; the background candidate is blue, for real data. Switch to the
       background candidate to see all three clues fail.</figcaption>
   </figure>
 </section>
@@ -116,7 +123,7 @@
     <span class="key key-sim"></span> orange means simulation.</p>
   <p class="aside-analogy">Imagine training a dog to find truffles, but you only have plastic
     truffles to train with. The dog might learn the smell of plastic instead of the smell of
-    truffle. In the field, it would walk past every real truffle. That is the trap in this
+    truffle. In the field, it could walk past real truffles. That is the trap in this
     project, and the rest of this page is about avoiding it.</p>
 </section>
 
@@ -134,22 +141,24 @@
     <b data-bind="n-features">…</b> of the columns.</p>
   <p>To grade it honestly, I never let it score a candidate it learned from. The data is split
     into five parts; five times, the model learns from four parts and is graded on the fifth.
-    This is called <b>cross-validation</b>.</p>
+    This is called <b>cross-validation</b>. The final model then learns from all the data, with
+    the average number of trees the five models needed.</p>
 </section>
 
 <section id="cheating">
   <h2><span class="secnum">6</span>Two ways to cheat, and how I caught them</h2>
-  <h3>Cheat 1: telling fake from real</h3>
+  <h3>Cheat 1: telling simulation from real data</h3>
   <p>All signal is simulated and all background is real. So if the simulation gets any number
     slightly wrong, that number alone tells signal from background, and the classifier happily
     uses it. That is the plastic truffle. It scores well and learns nothing true.</p>
   <p><b>The check.</b> There is another decay, of a particle called D<sub>s</sub>, that looks
     similar and really happens. For it there are both real and simulated candidates. A fair
-    classifier gives both the same scores. The challenge measures the difference with a number
+    classifier gives both the same distribution of scores. The challenge measures the difference with a number
     called the <b>KS distance</b>: 0 means identical, and anything above 0.09 fails. My final
     model gets <b data-bind="ks">…</b>.</p>
-  <p>My first model failed this check. It used all the columns and got a KS distance of
-    <b data-bind="ks-best">…</b>. So I measured, for every single column, how differently the
+  <p>My first model failed this check. It used all <b data-bind="n-allowed">…</b> columns it
+    may use (the row number, the label, the mass and three others are never allowed) and got
+    a KS distance of <b data-bind="ks-best">…</b>. So I measured, for every single column, how differently the
     simulation and the real data are distributed, and dropped the
     <b data-bind="n-dropped">…</b> columns that the simulation gets most wrong.</p>
 
@@ -161,12 +170,14 @@
     fake discovery.</p>
   <p>So the mass column is forbidden. But leaving out a column does not remove what it
     measures. The mass can be worked out from the momentum, the flight distance and the
-    lifetime, which are all columns. It is like being banned from asking someone’s weight
-    but being allowed to ask their height, waist and shoe size. That rebuilt mass matches the
+    lifetime, which are all columns. It is like being banned from reading a parcel’s
+    weight but being allowed to read its size and what it is made of: one formula gives the
+    weight back. That rebuilt mass matches the
     real one with a correlation of <b data-bind="rebuilt-r">…</b> (1 would be perfect).</p>
   <p><b>The check.</b> The challenge measures how much the score depends on the mass with a
     number called <b>Cramér–von Mises</b>; anything above 0.002 fails. My model gets
-    <b data-bind="cvm">…</b>. It also does not use the lifetime or the flight distance at all.</p>
+    <b data-bind="cvm">…</b>. It also does not use the lifetime or the flight distance: both
+    were among the columns dropped as badly simulated.</p>
 </section>
 
 <section id="result">
@@ -175,18 +186,22 @@
     It cares most about the strictest filters, because a search for something this rare only
     uses strict ones. Oddly, a program that guesses at random gets 0.7 in this mark, not 0.5,
     so 0.7 is the floor to beat.</p>
-  <div class="result-row">
-    <div class="result"><p class="result-number" data-bind="auc">…</p><p class="result-label">weighted AUC, my final model (1 is perfect, random guessing 0.7)</p></div>
-    <div class="result"><p class="result-number" data-bind="ks">…</p><p class="result-label">KS distance, fake against real (must be below 0.09)</p></div>
-    <div class="result"><p class="result-number" data-bind="cvm">…</p><p class="result-label">Cramér–von Mises, dependence on the mass (must be below 0.002)</p></div>
-  </div>
+  <table class="results-table">
+    <caption class="visually-hidden">The three numbers of my final model</caption>
+    <thead><tr><th scope="col">Measure</th><th scope="col">My model</th><th scope="col">Passes if</th></tr></thead>
+    <tbody>
+      <tr><td>Weighted AUC: quality (1 is perfect, random guessing 0.7)</td><td class="value" data-bind="auc">…</td><td>no limit</td></tr>
+      <tr><td>KS distance: simulated against real</td><td class="value" data-bind="ks">…</td><td>below 0.09</td></tr>
+      <tr><td>Cramér–von Mises: dependence on the mass</td><td class="value" data-bind="cvm">…</td><td>below 0.002</td></tr>
+    </tbody>
+  </table>
   <p>In practice: with a filter strict enough to keep half of the simulated tau decays, about
     <b data-bind="per-thousand">…</b> out of every 1,000 background candidates still get
     through.</p>
-  <p class="aside-analogy">The surprise: my best-scoring model was the wrong one. With all
-    columns it scored <b data-bind="auc-best">…</b>, better than my final
-    <b data-bind="auc">…</b>, but it failed the fake-against-real check. Part of its score came
-    from the plastic truffle. I would rather report a slightly lower number that I can defend.</p>
+  <p class="aside-analogy">The surprise: a model on all <b data-bind="n-allowed">…</b> allowed
+    columns scored <b data-bind="auc-best">…</b>, better than my final <b data-bind="auc">…</b>,
+    but it failed the simulated-against-real check. Part of its score may have come from the
+    plastic truffle. I would rather report a slightly lower number that I can defend.</p>
 </section>
 
 <section id="game">
@@ -213,20 +228,24 @@
 <section id="looks-at">
   <h2><span class="secnum">9</span>What the classifier looks at</h2>
   <p>You can ask a trained model which columns it relies on, with a method called <b>SHAP</b>.
-    For each candidate, SHAP splits the score into a part per column, like splitting a
-    restaurant bill: who added how much. Averaged over many candidates, my model relies most on
+    For each candidate, SHAP splits how far its score lies from the average score into one
+    part per column, a bit like splitting a restaurant bill by who ordered what, except that a
+    column can also pull the score down. Averaged over many candidates, my model relies most on
     three things, the same three clues as in the game:</p>
   <ol class="plain-list">
-    <li><b>Pointing back</b> (<code>dira</code>): a real tau comes from the crash, so its three
-      muons together point back to it.</li>
+    <li><b>Pointing back</b> (<code>dira</code>): a real tau comes from the crash region, mostly
+      from a charm meson that decays in almost the same direction, so its three muons together
+      point back to it.</li>
     <li><b>One common point</b> (<code>VertexChi2</code>): the three muons of one tau start at
       the same place; three random tracks do not.</li>
-    <li><b>Isolation</b> (<code>ISO_SumBDT</code> and similar): fakes often come with other
-      tracks close by, from the same messy decay.</li>
+    <li><b>Isolation</b> (<code>ISO_SumBDT</code> and similar): look-alikes often come with
+      other tracks close by, from the same messy decay.</li>
   </ol>
   <p>One leftover effect: after a strict filter, background at low mass gets through more often
-    than background at high mass. It is a gentle slope, not a fake bump, and SHAP shows that
-    <b data-bind="dira-share">…</b> of it comes from the pointing clue. Why low-mass background
+    than background at high mass. It is a smooth slope, not a bump: with a filter that keeps half
+    the signal, background below the tau mass gets through <b data-bind="tilt-ratio">…</b> times
+    as often as above it. SHAP shows that <b data-bind="dira-share">…</b> of the difference in
+    scores comes from the pointing clue. Why low-mass background
     points back better is still an open question.</p>
 </section>
 
@@ -235,17 +254,18 @@
   <p>The whole project runs with one command, <code>uv run tau3mu all</code>, which goes
     through these steps in order:</p>
   <ol class="steps">
-    <li><b>Download</b> the competition files from Kaggle and check that every expected column
-      is there.</li>
-    <li><b>Compare</b> real and simulated candidates column by column, and drop the columns the
-      simulation gets wrong.</li>
-    <li><b>Train</b> the classifier with cross-validation, and compare it with simpler and
-      bigger versions.</li>
-    <li><b>Check</b> it against both ways of cheating, and measure how sure each number is by
-      repeating the measurement on resampled data a thousand times.</li>
+    <li><b>Download</b> the competition files from Kaggle and check that the columns the code
+      needs are there.</li>
+    <li><b>Train and compare</b>, all with cross-validation: a simple baseline, XGBoost on all
+      allowed columns, and versions without the columns the simulation gets wrong. The first
+      version that passes both checks is kept.</li>
+    <li><b>Fit</b> the final model on all training data.</li>
+    <li><b>Check</b> it against both ways of cheating, and measure how sure the main numbers are
+      by repeating the measurement on resampled data a thousand times.</li>
     <li><b>Explain</b> what the model relies on, with SHAP.</li>
-    <li><b>Report</b>: write every number into one results file, from which the README and
-      this site are generated, so that no number is typed by hand.</li>
+    <li><b>Summarise</b> the histograms and curves that this site draws.</li>
+    <li><b>Report</b>: every step writes its numbers into results files; the README tables and
+      the numbers and figures on this site are read from them.</li>
   </ol>
 </section>
 
@@ -257,7 +277,8 @@
     <li>The quality is measured on simulated signal. On real signal it could be lower.</li>
     <li>Passing the checks is necessary, not a proof. A clever enough classifier could still
       pass them and cheat elsewhere.</li>
-    <li>The data are from 2015, and this is a personal project, not an LHCb result.</li>
+    <li>The data were published for a 2015 challenge (the collisions are from 2011 and 2012),
+      and this is a personal project, not an LHCb result.</li>
   </ul>
 </section>
 
@@ -281,10 +302,10 @@
     <dt>MeV</dt><dd>Mega-electronvolt, the unit physicists use for the energy and mass of particles.</dd>
     <dt>Muon</dt><dd>A heavier cousin of the electron, about 200 times heavier.</dd>
     <dt>Neutrino</dt><dd>A particle that barely interacts with anything and escapes the detector unseen.</dd>
-    <dt>SHAP</dt><dd>A method that splits a model’s score into one part per column, to show what it relies on.</dd>
+    <dt>SHAP</dt><dd>A method that splits how far a score lies from the average score into one part per column, to show what the model relies on.</dd>
     <dt>Signal</dt><dd>What you are looking for. Here: simulated tau decays into three muons.</dd>
     <dt>Simulation</dt><dd>Made-up data from a program that models the physics and the detector.</dd>
-    <dt>Standard Model</dt><dd>The theory of the known particles and forces, tested very precisely for decades.</dd>
+    <dt>Standard Model</dt><dd>The theory of the known particles and of three of the four known forces (all but gravity), tested very precisely for decades.</dd>
     <dt>Tau</dt><dd>The heaviest cousin of the electron, about 3,500 times heavier. Found in 1975.</dd>
     <dt>Weighted AUC</dt><dd>The challenge’s quality mark. 1 is perfect, random guessing gets 0.7.</dd>
     <dt>XGBoost</dt><dd>The free software library I used for gradient boosting.</dd>
@@ -303,13 +324,14 @@
       search, such a program would create a fake bump at the tau mass out of ordinary
       background.</p></details>
   <details class="faq"><summary>Why does random guessing score 0.7 and not 0.5?</summary>
-    <p>The mark counts strict filters four times as much as loose ones, and a random guess
-      happens to do relatively well in that region. The interactive paper lets you work it
+    <p>The mark counts the strictest filters four times and the loosest not at all, and a
+      random guess fills most of the strict region. The interactive paper lets you work it
       out yourself.</p></details>
   <details class="faq"><summary>Could the classifier still be cheating?</summary>
     <p>Possibly, in a way the checks do not catch. Passing them is necessary but not
       sufficient. One remaining sign: on the real and simulated control decays, it still
-      keeps slightly different shares, a few percent apart.</p></details>
+      keeps slightly different shares: a few percent apart at the filters I checked carefully,
+      and more at the very strictest filters.</p></details>
   <details class="faq"><summary>Is this an official LHCb result?</summary>
     <p>No. It is a personal project, not affiliated with LHCb or CERN, using data the
       challenge published.</p></details>
@@ -317,7 +339,7 @@
     <p>Yes. You need a free Kaggle account that has accepted the competition rules, and
       <a href="https://docs.astral.sh/uv/">uv</a>. The commands are in the
       <a href="https://github.com/krish2248/lhcb-tau-3mu">README</a>; the full run takes about a
-      quarter of an hour on a laptop.</p></details>
+      quarter of an hour, plus the download.</p></details>
   <details class="faq"><summary>What would you do next?</summary>
     <p>Correct the simulation with a separate sample of the control decay, so that fewer
       columns would have to be dropped, and find out why low-mass background points back

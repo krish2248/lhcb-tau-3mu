@@ -154,7 +154,8 @@ the agreement check, so part of their score may come from errors in the simulati
   comes from.
 - I chose the features with the help of the control channel, so the KS value of the full sample
   is not completely independent.
-- The data are from 2015 and contain only what the challenge published.
+- The data were published for the 2015 challenge (the collisions were recorded in 2011 and
+  2012) and contain only what the challenge published.
 - This is not an LHCb result.
 
 ### Where the mass tilt comes from

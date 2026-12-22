@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finding τ → μμμ without cheating</title>
-<meta name="description" content="An interactive write-up of a classifier for the decay of a tau lepton into three muons, on the 2015 Flavours of Physics data, with the checks that stop it from cheating.">
+<title>Searching for τ → μμμ without cheating</title>
+<meta name="description" content="An interactive write-up of a classifier for the decay of a tau lepton into three muons, on the 2015 Flavours of Physics data, with the checks that test it for two ways of cheating.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f47230' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 20 Q18 14 29 6'/%3E%3Cpath d='M6 20 Q19 19 30 17'/%3E%3Cpath d='M6 20 Q17 25 27 30'/%3E%3C/g%3E%3Ccircle cx='6' cy='20' r='3' fill='%23191919'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/cmu-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#introduction">Skip to the text</a>
+<a class="skip" href="#main">Skip to the text</a>
 <nav class="page-nav" aria-label="Pages">
   <a href="./" aria-current="page">Interactive paper</a>
   <a href="beginners.html">Explained from scratch</a>
@@ -21,20 +21,21 @@
 </nav>
 
 <header class="title-block">
-  <h1>Finding τ<sup>−</sup> → μ<sup>−</sup>μ<sup>+</sup>μ<sup>−</sup> without cheating</h1>
+  <h1>Searching for τ<sup>−</sup> → μ<sup>−</sup>μ<sup>+</sup>μ<sup>−</sup> without cheating</h1>
   <p class="byline">An interactive write-up of my classifier for the 2015 <i>Flavours of Physics</i> data.
     <a href="https://github.com/krish2248/lhcb-tau-3mu">Code and full pipeline on GitHub</a>.</p>
 
   <section class="abstract" aria-labelledby="abstract-title">
     <h2 id="abstract-title">Abstract</h2>
     <p>A tau lepton decaying into three muons would be new physics. Nobody has seen it, so the
-      signal I train on is simulated, while the background is real LHCb data. That mix lets a
-      classifier cheat in two ways: it can learn to tell simulation from real data, or it can
-      learn the mass. My XGBoost model reaches a weighted AUC of <b data-bind="auc">…</b> and
+      signal I train on is simulated, while the background is real LHCb data. This set-up lets a
+      classifier cheat in two ways: because all signal is simulated and all background real, it
+      can learn to tell simulation from real data; and because the background was recorded away
+      from the tau mass, it can learn the mass. My XGBoost model reaches a weighted AUC of <b data-bind="auc">…</b> and
       passes both checks against these shortcuts, with a KS distance of <b data-bind="ks">…</b>
       (limit 0.09) and a Cramér–von Mises value of <b data-bind="cvm">…</b> (limit 0.002).
-      Every result on this page is read from the files that the code in the repository writes,
-      and most figures react when you use them.</p>
+      The numbers in the figures and the bold numbers in the text are read from the files that
+      the code in the repository writes, and most figures react when you use them.</p>
     <p class="colour-note">New to particle physics or machine learning? Start with the
       <a href="beginners.html">guide that explains it from scratch</a>.</p>
     <p class="colour-note">On every figure, <span class="key key-real"></span> blue is
@@ -42,7 +43,7 @@
   </section>
 </header>
 
-<main>
+<main id="main">
 <figure class="figure figure-wide" id="fig-event">
   <div class="controls">
     <span class="control-group" role="group" aria-label="Kind of candidate">
@@ -64,8 +65,8 @@
 
 <section id="introduction">
   <h2><span class="secnum">1</span>A decay nobody has seen</h2>
-  <p>The tau is the heaviest of the three charged leptons, the electron’s two heavier
-    siblings.<span class="sn-ref" aria-hidden="true">1</span><span class="sidenote" role="note"><span class="sn-num">1</span>The tau was discovered at SLAC in 1975 by Martin Perl’s group (Phys. Rev. Lett. 35 (1975) 1489). Perl shared the 1995 Nobel Prize in Physics for it.</span>
+  <p>The tau is the heaviest of the three charged leptons: the electron and its two heavier
+    siblings, the muon and the tau.<span class="sn-ref" aria-hidden="true">1</span><span class="sidenote" role="note"><span class="sn-num">1</span>The tau was discovered at SLAC in 1975 by Martin Perl’s group (Phys. Rev. Lett. 35 (1975) 1489). Perl shared the 1995 Nobel Prize in Physics for it.</span>
     It weighs about 1777&nbsp;MeV, some 3,500 times the electron and 17 times the muon, and it
     lives for about 0.29 picoseconds.<span class="sn-ref" aria-hidden="true">2</span><span class="sidenote" role="note"><span class="sn-num">2</span>Light covers about 87 micrometres in that time. At the LHC the tau moves close to the speed of light, and time dilation stretches its flight to millimetres. All three values: Particle Data Group, pdg.lbl.gov.</span>
     It normally decays into lighter particles plus neutrinos. Decaying into three muons and
@@ -73,7 +74,9 @@
     is so rare that no experiment could ever see it.</p>
   <p>So any sighting would be new physics. LHCb searched for it in its first run and found
     nothing, which sets an upper limit on how often it can happen. Figure&nbsp;2 shows how much room
-    that leaves.</p>
+    that leaves. Belle and BaBar had already set similar limits, Belle’s about twice as
+    strict, and later searches are tighter still; the figure shows LHCb’s because the
+    challenge comes from that search.</p>
 
   <figure class="figure figure-wide" id="fig-scale">
     <div class="chart" data-chart="scale"></div>
@@ -82,7 +85,7 @@
       excluded at 90% confidence, and the Standard Model value sits far to the left, so a
       decay found anywhere in between would be new physics. The ordinary decay into one muon
       and two neutrinos is shown for scale. Hover a marker for its source.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="scale"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 2</span></summary><div data-table="scale"></div></details>
   </figure>
 
   <p>In 2015 the search became a Kaggle challenge, with real LHCb data. The challenge came
@@ -107,13 +110,13 @@
       background has a hole exactly where the simulated signal peaks, so the mass alone would
       separate them almost perfectly, and it would teach the classifier nothing about the
       decay. That is why the <code>mass</code> column is forbidden.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="shortcut"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 3</span></summary><div data-table="shortcut"></div></details>
   </figure>
 
   <p>Leaving out the mass column does not leave out the mass. A particle with momentum <i>p</i>
-    that lives for a time <i>t</i> flies a distance <i>L</i>, and these three are related by its
-    mass:</p>
-  <math display="block" class="equation"><mi>m</mi><mo>=</mo><mfrac><mrow><mi>p</mi><mspace width="0.15em"/><mi>c</mi><mspace width="0.1em"/><mi>t</mi></mrow><mi>L</mi></mfrac></math>
+    that lives for a time <i>t</i>, measured in its own rest frame, flies a distance <i>L</i>,
+    and these three are related by its mass:</p>
+  <math display="block" class="equation"><mi>m</mi><mo>=</mo><mfrac><mrow><mi>p</mi><mspace width="0.1em"/><mi>t</mi></mrow><mi>L</mi></mfrac></math>
   <p>Momentum, lifetime and flight distance are all columns in the file.</p>
 
   <figure class="figure" id="fig-hidden">
@@ -123,7 +126,7 @@
       shows how many events each cell holds. The correlation is <b data-bind="rebuilt-r">…</b>. Both lifetime and
       flight distance also turn out to be badly simulated (section 4), so the final model uses
       neither.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="hidden"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 4</span></summary><div data-table="hidden"></div></details>
   </figure>
 </section>
 
@@ -143,7 +146,7 @@
     shows which share of the background (false positive rate) passes a cut that keeps a given
     share of the signal (true positive rate). The plot is cut into horizontal bands at signal
     efficiencies of 20, 40, 60 and 80%, and the area in each band counts 4, 3, 2, 1 and 0
-    times. A search for a very rare decay only uses tight cuts, so the bottom band matters most
+    times. A search for a very rare decay mostly uses tight cuts, so the bottom band matters most
     and the top band not at all. The diagonal of a random guess fills 90% of the bottom band, which counts four
     times, but only 10% of the top one, which counts nothing, so it scores 0.7 and not 0.5.</p>
 
@@ -163,7 +166,7 @@
       signal and background. Move the slider: the cut moves on the right and the working point
       moves along the curve on the left. Both are out-of-fold: every event is scored by a model
       that never saw it.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="roc"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 5</span></summary><div data-table="roc"></div></details>
   </figure>
 </section>
 
@@ -174,7 +177,7 @@
     background. The classifier would score well and learn nothing true. The test for this uses
     a different decay that really happens, D<sub>s</sub><sup>+</sup> → φ(μ<sup>+</sup>μ<sup>−</sup>)π<sup>+</sup>,
     for which there are both real and simulated events. A fair classifier gives both the same
-    output.<span class="sn-ref" aria-hidden="true">3</span><span class="sidenote" role="note"><span class="sn-num">3</span>The real events carry sPlot weights, which subtract the background under the D<sub>s</sub> peak. <b data-bind="negative-share">…</b> of them are negative.</span></p>
+    distribution of outputs.<span class="sn-ref" aria-hidden="true">3</span><span class="sidenote" role="note"><span class="sn-num">3</span>The real events carry sPlot weights, which subtract the background under the D<sub>s</sub> peak. <b data-bind="negative-share">…</b> of them are negative.</span></p>
 
   <div class="quiz" data-quiz="weights">
     <p class="quiz-q">Guess: what share of the real control-channel events has a negative
@@ -187,7 +190,7 @@
     <p class="quiz-result" aria-live="polite"></p>
   </div>
 
-  <p>My first XGBoost model, on all 45 allowed columns, failed this test. So I measured, column
+  <p>My first XGBoost model, on all <b data-bind="n-allowed">…</b> allowed columns, failed this test. So I measured, column
     by column, how differently the simulation and the real data are distributed, and dropped
     the worst ones. Three limits were fixed before I trained any of these models, and the code
     keeps the loosest one that passes.</p>
@@ -205,7 +208,7 @@
       for each allowed column, measured on a random half of the events. Grey columns are
       dropped at the chosen limit. The readout shows what the model on the kept columns
       scores.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="features"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 6</span></summary><div data-table="features"></div></details>
   </figure>
 
   <figure class="figure figure-wide" id="fig-agreement">
@@ -218,13 +221,13 @@
       of the negative weights). Right: the same as cumulative distributions. The KS distance is
       their largest vertical gap, marked in the plot: <b data-bind="ks">…</b>, below the limit
       of 0.09.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="agreement"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 7</span></summary><div data-table="agreement"></div></details>
   </figure>
 </section>
 
 <section id="choice">
   <h2><span class="secnum">5</span>The best scores fail</h2>
-  <p>Every model I tried, in one plot. Further up is better at separating signal from
+  <p>Every variant in the ablation table, in one plot. Further up is better at separating signal from
     background; further right treats real and simulated events more differently.</p>
   <figure class="figure" id="fig-ablation">
     <div class="chart" data-chart="ablation"></div>
@@ -232,9 +235,11 @@
       variant. Filled points pass both checks, open points fail. The models with the highest
       scores are the ones that fail, so part of their score may come from errors of the
       simulation. The final model gives up about 0.01 in AUC to pass. Two variants with extra
-      engineered columns sit almost exactly on top of it; hover there to see all three. The challenge’s baseline
+      engineered columns sit almost exactly on top of it; hover there to see all three. The
+      passing point above it adds the minimum track χ², which is computed from columns dropped
+      as badly simulated, so I did not keep it; I added that rule after seeing this result. The challenge’s baseline
       is off the chart at <b data-bind="baseline-auc">…</b>.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="ablation"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 8</span></summary><div data-table="ablation"></div></details>
   </figure>
 </section>
 
@@ -264,11 +269,11 @@
       mass, but the final model lets low-mass background through more often: the spectrum
       tilts. Without <code>dira</code> the tilt almost goes away, and far more background
       passes everywhere.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="masscut"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 9</span></summary><div data-table="masscut"></div></details>
   </figure>
 
   <p>Where does the tilt come from? SHAP values split the model’s output, in log-odds, into
-    one part per column, and these parts add up exactly. So the gap between the average output
+    a constant plus one part per column, and these add up exactly. So the gap between the average output
     for low-mass and for high-mass background splits into one part per column too.</p>
 
   <figure class="figure" id="fig-tilt">
@@ -277,7 +282,7 @@
       between background at 1600–1750&nbsp;MeV and at 1800–1950&nbsp;MeV. <code>dira</code>
       alone gives <b data-bind="dira-share">…</b>: low-mass background points back to the
       collision more like signal does. Why, I do not know yet.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="tilt"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 10</span></summary><div data-table="tilt"></div></details>
   </figure>
 </section>
 
@@ -290,11 +295,11 @@
     <div class="chart" data-chart="ratio"></div>
     <figcaption><b>Figure 11.</b> Efficiency on real data divided by efficiency on simulation,
       for cuts that keep a given share of the simulated tau signal. Only the three points
-      carry 95% bootstrap intervals; the line between them has none, and at very tight cuts
-      few events pass, so it is less certain there. Where an interval misses 1, the difference is significant: at tight
-      cuts fewer real events pass, at loose cuts more. A real analysis would correct the
-      signal efficiency for this.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="ratio"></div></details>
+      carry 95% bootstrap intervals; the line has none. Where an interval misses 1, the
+      difference is significant: at 50% fewer real events pass and at 90% more, while at 70% the
+      interval contains 1. Below 50% the line falls further, without an interval. A real
+      analysis would correct the signal efficiency for this.</figcaption>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 11</span></summary><div data-table="ratio"></div></details>
   </figure>
 </section>
 
@@ -302,16 +307,18 @@
   <h2><span class="secnum">8</span>What the classifier looks at</h2>
   <figure class="figure" id="fig-shap">
     <div class="chart" data-chart="shap"></div>
-    <figcaption><b>Figure 12.</b> The 15 most important of the 26 columns, by mean absolute SHAP
+    <figcaption><b>Figure 12.</b> The 15 most important of the <b data-bind="n-features">…</b> columns, by mean absolute SHAP
       value: how far a column moves a prediction on average, in log-odds.</figcaption>
-    <details class="numbers"><summary>Show the numbers</summary><div data-table="shap"></div></details>
+    <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Figure 12</span></summary><div data-table="shap"></div></details>
   </figure>
   <p>The top three make physical sense. <code>dira</code> is the cosine of the angle between the
     candidate’s momentum and the line from the collision to its decay point: a real tau comes
-    from the collision, so the two line up. <code>VertexChi2</code> says how well the three
+    from the collision region, mostly from a charm meson that decays in almost the same
+    direction, so the two line up. <code>VertexChi2</code> says how well the three
     tracks fit a common decay point: three muons from one tau meet in one point, a random
-    combination does not. <code>ISO_SumBDT</code> is one of the isolation variables, which measure whether other
-    tracks in the event look as if they come from the same decay as the candidate’s muons:
+    combination does not. <code>ISO_SumBDT</code> is one of the track isolation variables. The challenge does not
+    define them further; in LHCb analyses, such variables measure whether other tracks in the
+    event look as if they come from the same decay as the candidate’s muons, because
     background muons often come from heavier hadrons that also produce other charged
     particles. These are the three
     things Figure&nbsp;1 shows.</p>
@@ -327,7 +334,8 @@
       have to model that slope.</li>
     <li>I chose the columns with the help of the control channel, so its check is not fully
       independent.</li>
-    <li>The data are from 2015, and this is not an LHCb result.</li>
+    <li>The data were published for a 2015 challenge (the collisions are from 2011 and 2012),
+      and this is not an LHCb result.</li>
   </ul>
 </section>
 
@@ -335,7 +343,7 @@
   <h2><span class="secnum">10</span>Run it yourself</h2>
   <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and a Kaggle account that has
     accepted the <a href="https://www.kaggle.com/c/flavours-of-physics/rules">competition
-    rules</a>. The full run takes about a quarter of an hour.</p>
+    rules</a>. The full run takes about a quarter of an hour, plus the download.</p>
 <pre><code>git clone https://github.com/krish2248/lhcb-tau-3mu.git
 cd lhcb-tau-3mu
 uv sync

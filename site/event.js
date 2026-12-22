@@ -72,7 +72,7 @@ window.EventDisplay = (() => {
     const ink = css("--ink");
     const paper = css("--paper");
     const width = Math.max(200, container.clientWidth);
-    const compact = width < 560;
+    const compact = width < 700;
     const height = Math.round(clamp(width * 0.46, 230, 400));
     const svg = d3.select(container).append("svg").attr("width", width).attr("height", height).attr("role", "img");
     svg.append("title").text(o.title || "A schematic candidate");

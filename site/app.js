@@ -18,6 +18,7 @@
     frame: css("--frame"),
     hairline: css("--hairline"),
     wash: css("--wash"),
+    muted: css("--muted"),
     paper: css("--paper"),
     real: css("--real"),
     sim: css("--sim"),
@@ -115,17 +116,26 @@
   }
 
   // Hover and keyboard focus show the same tooltip.
-  function attachTooltip(selection, build) {
+  // With keyboard = false, the marks are left out of the Tab order: dense charts such as the
+  // heatmap would otherwise need hundreds of key presses. Their values are in the tables.
+  function attachTooltip(selection, build, keyboard = true) {
+    selection
+      .on("pointermove", (event, d) => showTooltip(event.clientX, event.clientY, (tip) => build(tip, d)))
+      .on("pointerleave", hideTooltip);
+    if (!keyboard) return;
     selection
       .attr("tabindex", 0)
-      .on("pointermove", (event, d) => showTooltip(event.clientX, event.clientY, (tip) => build(tip, d)))
-      .on("pointerleave", hideTooltip)
       .on("focus", (event, d) => {
         const box = event.currentTarget.getBoundingClientRect();
         showTooltip(box.left + box.width / 2, box.top, (tip) => build(tip, d));
       })
       .on("blur", hideTooltip);
   }
+
+  // Escape closes the tooltip, so that it never hides what is under it.
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTooltip();
+  });
 
   // ---------------------------------------------------------------- plot frame
 
@@ -152,7 +162,8 @@
       .append("svg")
       .attr("width", width)
       .attr("height", height)
-      .attr("viewBox", `0 0 ${width} ${height}`);
+      .attr("viewBox", `0 0 ${width} ${height}`)
+      .attr("aria-hidden", "true");
     // A tap on a touch screen sends no pointermove: treat it as one, so the readout shows.
     svg.on("pointerdown", (event) => {
       if (event.pointerType === "mouse" || !event.target.classList.contains("hit")) return;
@@ -188,7 +199,8 @@
         left.ticks(yTicks).tickFormat(powerOfTen);
         right.ticks(yTicks);
       } else {
-        left.ticks(yTicks, o.yFormat);
+        const format = y.tickFormat(yTicks, o.yFormat);
+        left.ticks(yTicks).tickFormat((value) => (value === y.domain()[0] ? "" : format(value)));
         right.ticks(yTicks);
       }
       g.append("g").call(left);
@@ -301,7 +313,8 @@
       checks[kind].forEach(([mark, text, what]) => {
         const item = element("li");
         const markNode = element("span", "mark", mark);
-        markNode.setAttribute("aria-label", mark === "✓" ? "Yes:" : "No:");
+        markNode.setAttribute("aria-hidden", "true");
+        item.append(element("span", "visually-hidden", mark === "✓" ? "Yes: " : "No: "));
         const body = element("span", null, text);
         body.append(element("span", "what", what));
         item.append(markNode, body);
@@ -349,27 +362,34 @@
   function scaleFigure() {
     const container = document.querySelector('[data-chart="scale"]');
     const markers = [
-      { value: 1e-40, text: "10⁻⁴⁰ or smaller", name: "Standard Model with neutrino masses", source: "LHCb, arXiv:1409.8548", row: 1 },
-      { value: 4.6e-8, text: "4.6 × 10⁻⁸", name: "LHCb Run 1 upper limit, 90% confidence", source: "LHCb, JHEP 02 (2015) 121", row: 0 },
-      { value: 0.1739, text: "17.4%", name: "τ → μ ν ν, the ordinary decay into a muon", source: PDG, row: 1 },
+      { value: 1e-40, text: "10⁻⁴⁰ or smaller", short: "SM ≤ 10⁻⁴⁰", name: "Standard Model with neutrino masses", source: "LHCb, arXiv:1409.8548", row: 1 },
+      { value: 4.6e-8, text: "4.6 × 10⁻⁸", short: "LHCb limit 4.6 × 10⁻⁸", name: "LHCb Run 1 upper limit, 90% confidence", source: "LHCb, JHEP 02 (2015) 121", row: 0 },
+      { value: 0.1739, text: "17.4%", short: "τ → μνν 17.4%", name: "τ → μ ν ν, the ordinary decay into a muon", source: PDG, row: 1 },
     ];
     const room = Math.floor(Math.log10(markers[1].value) - Math.log10(markers[0].value));
 
     function draw() {
       container.replaceChildren();
       const c = palette();
-      const margin = { top: 58, right: 24, bottom: 46, left: 24 };
-      const { g, iw, ih } = newPlot(container, 200, margin);
+      const compact = container.clientWidth - 48 < 560;
+      const margin = { top: compact ? 72 : 58, right: 24, bottom: 46, left: 24 };
+      const { svg, g, iw, ih } = newPlot(container, compact ? 214 : 200, margin);
+      // The markers can be reached with the keyboard and carry names, so this chart stays
+      // visible to screen readers; its axis does not.
+      svg.attr("aria-hidden", null).attr("role", "group").attr("aria-label", "Branching fractions on a logarithmic scale");
       const x = d3.scaleLog().domain([1e-44, 1]).range([0, iw]);
-      const compact = iw < 560;
 
       g.append("rect").attr("x", x(markers[1].value)).attr("width", iw - x(markers[1].value)).attr("height", ih).attr("fill", c.wash);
-      g.append("text")
-        .attr("class", "label-quiet")
-        .attr("x", compact ? iw - 4 : (x(markers[1].value) + iw) / 2)
-        .attr("y", ih - 10)
-        .attr("text-anchor", compact ? "end" : "middle")
-        .text(compact ? "excluded" : "excluded for τ → μμμ");
+      // On a phone the shaded band is too narrow for its label; the caption explains it.
+      if (!compact) {
+        g.append("text")
+          .attr("class", "label-quiet")
+          .attr("aria-hidden", "true")
+          .attr("x", (x(markers[1].value) + iw) / 2)
+          .attr("y", ih - 10)
+          .attr("text-anchor", "middle")
+          .text("excluded for τ → μμμ");
+      }
 
       // The room left for new physics.
       const y0 = ih / 2;
@@ -388,8 +408,8 @@
         const e = Math.round(Math.log10(v));
         return e % (compact ? 8 : 4) === 0 ? powerOfTen(v) : "";
       });
-      g.append("g").attr("transform", `translate(0,${ih})`).call(axis);
-      g.append("g").call(d3.axisTop(x).tickValues(decades).tickSizeInner(-3).tickSizeOuter(0).tickFormat(""));
+      g.append("g").attr("aria-hidden", "true").attr("transform", `translate(0,${ih})`).call(axis);
+      g.append("g").attr("aria-hidden", "true").call(d3.axisTop(x).tickValues(decades).tickSizeInner(-3).tickSizeOuter(0).tickFormat(""));
       g.append("rect").attr("class", "frame").attr("width", iw).attr("height", ih);
       g.append("text").attr("class", "axis-title").attr("x", iw).attr("y", ih + 34).attr("text-anchor", "end").text("branching fraction");
 
@@ -399,17 +419,18 @@
       marks
         .append("text")
         .attr("class", "label")
-        .attr("y", (d) => (d.row === 0 ? -30 : -16))
+        .attr("aria-hidden", "true")
+        .attr("y", (d, i) => (compact ? [-44, -30, -16][i] : d.row === 0 ? -30 : -16))
         .attr("text-anchor", (d) => (x(d.value) > iw * 0.8 ? "end" : "start"))
         .attr("x", (d) => (x(d.value) > iw * 0.8 ? 6 : -4))
-        .text((d) => (compact ? d.text : `${d.name}: ${d.text}`));
+        .text((d) => (compact ? d.short : `${d.name}: ${d.text}`));
       const hits = marks
         .append("rect")
         .attr("class", "hit")
         .attr("x", -12)
-        .attr("y", -40)
+        .attr("y", compact ? -54 : -40)
         .attr("width", 24)
-        .attr("height", ih + 40)
+        .attr("height", ih + (compact ? 54 : 40))
         .attr("role", "img")
         .attr("aria-label", (d) => `${d.name}: ${d.text}. ${d.source}`);
       attachTooltip(hits, (tip, d) => {
@@ -543,12 +564,11 @@
           element("div", "name", `real mass ${edges[d.i]}–${edges[d.i + 1]} MeV`),
           element("div", "name", `rebuilt mass ${edges[d.j]}–${edges[d.j + 1]} MeV`),
         );
-      });
-      rects.attr("tabindex", null);
+      }, false);
 
       g.append("line").attr("class", "reference").attr("x1", 0).attr("y1", ih).attr("x2", iw).attr("y2", 0);
       g.append("text").attr("class", "label-quiet").attr("x", 8).attr("y", 18).text("dashed line: rebuilt = real");
-      frame(g, x, y, iw, ih, { xTitle: "real mass [MeV]", yTitle: "rebuilt mass p c t / L [MeV]", xTicks: 4, yTicks: 4, xFormat: "d", yFormat: "d", yTitleOffset: 48 });
+      frame(g, x, y, iw, ih, { xTitle: "real mass [MeV]", yTitle: "rebuilt mass p t / L [MeV]", xTicks: 4, yTicks: 4, xFormat: "d", yFormat: "d", yTitleOffset: 48 });
 
       // Colour scale.
       const gradientId = "hidden-gradient";
@@ -606,8 +626,8 @@
       const c = palette();
       const logX = logBox.checked;
       legend(rocBox, [
-        { label: `Final model, ${fixed(finalAuc, 3)}`, color: c.ink },
-        { label: `Baseline, ${fixed(baselineAuc, 3)}`, color: c.ink2 },
+        { label: `Final model, ${fixed(finalAuc, 4)}`, color: c.ink },
+        { label: `Baseline, ${fixed(baselineAuc, 4)}`, color: c.ink2 },
         { label: `Coin flip, ${fixed(randomAuc, 3)}`, color: c.ink2, shape: "dashed" },
       ]);
       const margin = { top: 10, right: 34, bottom: 46, left: 54 };
@@ -774,7 +794,7 @@
         .attr("height", y.bandwidth())
         .attr("width", (d) => Math.max(1, x(d.ks)))
         .attr("rx", 2)
-        .attr("fill", (d) => (d.ks < limit ? c.ink : c.frame));
+        .attr("fill", (d) => (d.ks < limit ? c.ink : c.muted));
       rows
         .append("text")
         .attr("x", -8)
@@ -785,8 +805,7 @@
       const hits = rows.append("rect").attr("class", "hit").attr("x", -margin.left).attr("y", -3).attr("width", iw + margin.left).attr("height", y.bandwidth() + 6);
       attachTooltip(hits, (tip, d) => {
         tip.append(tipRow(fixed(d.ks, 3), d.name), element("div", "name", d.ks < limit ? `kept at the limit ${limit}` : `dropped at the limit ${limit}`));
-      });
-      hits.attr("tabindex", null);
+      }, false);
 
       g.append("line").attr("class", "reference").attr("x1", x(limit)).attr("x2", x(limit)).attr("y1", -6).attr("y2", ih);
       g.append("text").attr("class", "label").attr("x", x(limit) + 6).attr("y", -10).text(`limit ${limit}`);
@@ -946,15 +965,21 @@
     const container = root.querySelector('[data-chart="ablation"]');
     const finalName = `XGBoost, features with KS < ${metrics.selection.feature_ks_limit}`;
     const shortNames = {
-      "XGBoost, all allowed features": "all 45 allowed columns",
-      "XGBoost, all allowed features + SPDhits": "all columns + SPDhits",
+      "XGBoost, all allowed features": "all allowed columns",
+      "XGBoost, all allowed features + SPDhits": "all allowed columns + SPDhits",
     };
     const rows = metrics.ablation.filter((r) => r.name !== "Official baseline").map((r) => ({
       ...r,
       short: shortNames[r.name] || r.name.replace("XGBoost, ", "").replace("features with ", "columns with ").replace("KS < 0.05 + ", "+ "),
       isFinal: r.name === finalName,
     }));
-    const labelled = new Set(["XGBoost, all allowed features", "XGBoost, all allowed features + SPDhits", "XGBoost, KS < 0.05 + track_Chi2Dof_min", "XGBoost, features with KS < 0.07"]);
+    const labelled = new Set([
+      "XGBoost, all allowed features",
+      "XGBoost, all allowed features + SPDhits",
+      "XGBoost, KS < 0.05 + track_Chi2Dof_min",
+      "XGBoost, features with KS < 0.07",
+      "XGBoost, features with KS < 0.09",
+    ]);
 
     function draw() {
       container.replaceChildren();
@@ -977,13 +1002,13 @@
         .attr("stroke", (d) => (d.passes ? c.paper : c.ink))
         .attr("stroke-width", (d) => (d.passes ? 2 : 1.75));
       dots
-        .filter((d) => labelled.has(d.name) || d.isFinal)
+        .filter((d) => (labelled.has(d.name) && !(iw < 420 && d.name.endsWith("< 0.09"))) || d.isFinal)
         .append("text")
         .attr("class", "label")
-        .attr("x", (d) => (x(d.ks) > iw * 0.7 ? -12 : 12))
-        .attr("y", (d) => (d.isFinal ? -12 : 4))
-        .attr("text-anchor", (d) => (x(d.ks) > iw * 0.7 ? "end" : "start"))
-        .text((d) => (d.isFinal ? "final model" : d.short));
+        .attr("x", (d) => ((d.isFinal && iw < 420) || d.name.endsWith("< 0.09") ? -12 : x(d.ks) > iw * 0.7 ? -12 : 12))
+        .attr("y", (d) => (d.isFinal ? (iw < 420 ? 4 : -12) : 4))
+        .attr("text-anchor", (d) => ((d.isFinal && iw < 420) || d.name.endsWith("< 0.09") || x(d.ks) > iw * 0.7 ? "end" : "start"))
+        .text((d) => (d.isFinal ? "final model" : d.name.endsWith("< 0.09") ? "KS < 0.09" : d.short));
 
       frame(g, x, y, iw, ih, { xTitle: iw < 420 ? "KS distance (smaller is better)" : "KS distance, real against simulated (smaller is better)", yTitle: "weighted AUC", yFormat: ".3f", xTicks: 6, yTitleOffset: 50 });
 
@@ -1076,7 +1101,7 @@
       const shown = rates(model, index);
       const compared = rates(other, index);
       legend(container, [
-        { label: "Background in the file", color: c.frame, shape: "box" },
+        { label: "Background in the file", color: c.muted, shape: "box" },
         { label: "Passing the cut", color: c.real, shape: "box" },
         { label: `Share passing, ${names[model].toLowerCase()}`, color: c.real, shape: "dot" },
         { label: `${names[other]}, for comparison`, color: c.ink2, shape: "ring" },
@@ -1093,7 +1118,7 @@
       const top = g.append("g");
       const yCount = d3.scaleLinear().domain([0, d3.max(cuts.all) * 1.1]).range([topHeight, 0]);
       const barWidth = x(edges[1]) - x(edges[0]) - 2;
-      top.selectAll(".all").data(cuts.all).join("rect").attr("x", (_, i) => x(edges[i]) + 1).attr("width", barWidth).attr("y", (v) => yCount(v)).attr("height", (v) => topHeight - yCount(v)).attr("fill", c.frame);
+      top.selectAll(".all").data(cuts.all).join("rect").attr("x", (_, i) => x(edges[i]) + 1).attr("width", barWidth).attr("y", (v) => yCount(v)).attr("height", (v) => topHeight - yCount(v)).attr("fill", c.muted);
       top.selectAll(".pass").data(shown).join("rect").attr("x", (d) => x(edges[d.bin]) + 1).attr("width", barWidth).attr("y", (d) => yCount(d.passed)).attr("height", (d) => topHeight - yCount(d.passed)).attr("fill", c.real);
       frame(top, x, yCount, iw, topHeight, { yTitle: "events", yTicks: 3, yTitleOffset: 48, hideXLabels: true });
 
@@ -1203,7 +1228,7 @@
         .attr("width", (d) => Math.max(1, Math.abs(x(d.gap) - x(0))))
         .attr("height", y.bandwidth())
         .attr("rx", 2)
-        .attr("fill", (_, i) => (i === 0 ? c.ink : c.frame));
+        .attr("fill", (_, i) => (i === 0 ? c.ink : c.muted));
       rows.append("text").attr("x", -8).attr("y", y.bandwidth() / 2 + 4).attr("text-anchor", "end").text((d) => d.feature);
       const first = shown[0];
       const topLabel = g
@@ -1222,8 +1247,7 @@
       }
       g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", ih).attr("stroke", c.ink2);
       const hits = rows.append("rect").attr("class", "hit").attr("x", -margin.left).attr("width", iw + margin.left).attr("height", y.bandwidth());
-      attachTooltip(hits, (tip, d) => tip.append(tipRow(`${d.gap >= 0 ? "+" : ""}${fixed(d.gap, 3)}`, d.feature), element("div", "name", "log-odds, low mass minus high mass")));
-      hits.attr("tabindex", null);
+      attachTooltip(hits, (tip, d) => tip.append(tipRow(`${d.gap >= 0 ? "+" : ""}${fixed(d.gap, 3)}`, d.feature), element("div", "name", "log-odds, low mass minus high mass")), false);
       const bottom = d3.axisBottom(x).ticks(5).tickSizeInner(-6).tickSizeOuter(0).tickPadding(7);
       g.append("g").attr("transform", `translate(0,${ih})`).call(bottom);
       g.append("rect").attr("class", "frame").attr("width", iw).attr("height", ih);
@@ -1318,8 +1342,7 @@
       rows.append("text").attr("x", -8).attr("y", y.bandwidth() / 2 + 4).attr("text-anchor", "end").text((d) => d.feature);
       rows.filter((_, i) => i < 3).append("text").attr("class", "label").attr("x", (d) => x(d.mean_abs_shap) + 6).attr("y", y.bandwidth() / 2 + 4).text((d) => fixed(d.mean_abs_shap, 2));
       const hits = rows.append("rect").attr("class", "hit").attr("x", -margin.left).attr("width", iw + margin.left).attr("height", y.bandwidth());
-      attachTooltip(hits, (tip, d) => tip.append(tipRow(fixed(d.mean_abs_shap, 3), d.feature), element("div", "name", "mean |SHAP value|, log-odds")));
-      hits.attr("tabindex", null);
+      attachTooltip(hits, (tip, d) => tip.append(tipRow(fixed(d.mean_abs_shap, 3), d.feature), element("div", "name", "mean |SHAP value|, log-odds")), false);
       const bottom = d3.axisBottom(x).ticks(5).tickSizeInner(-6).tickSizeOuter(0).tickPadding(7);
       g.append("g").attr("transform", `translate(0,${ih})`).call(bottom);
       g.append("rect").attr("class", "frame").attr("width", iw).attr("height", ih);
@@ -1361,6 +1384,8 @@
     bind("rebuilt-r", fixed(metrics.data.mass_from_other_columns.correlation, 3));
     bind("negative-share", pct(metrics.data.negative_weight_share, 0));
     bind("baseline-auc", fixed(metrics.ablation[0].weighted_auc, 3));
+    bind("n-allowed", String(site.allowed_features.length));
+    bind("n-features", String(metrics.selection.final_features.length));
 
     const figures = [
       () => eventFigure(),

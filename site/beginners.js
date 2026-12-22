@@ -33,6 +33,9 @@
     bind("per-thousand", String(Math.round(1000 * half.background_efficiency)));
     const tilt = metrics.mass_tilt;
     bind("dira-share", pct(tilt.by_feature[0].gap / tilt.log_odds_gap));
+    bind("n-allowed", String(allColumns.n_features));
+    const rates = half.pass_rate_by_mass;
+    bind("tilt-ratio", fixed(rates.below.value / rates.above.value, 1));
   }
 
   // Redraw on resize and on a change of colour scheme, but only when the width changed.
@@ -109,7 +112,8 @@
 
     function draw(animate) {
       if (!current) return;
-      const color = answered ? css(current.tau ? "--sim" : "--real") : css("--ink-2");
+      // Before the answer the candidate is drawn in ink, darker than the grey tracks around it.
+      const color = answered ? css(current.tau ? "--sim" : "--real") : css("--ink");
       window.EventDisplay.draw(container, {
         ...current,
         color,
@@ -130,6 +134,7 @@
     }
 
     function start() {
+      const fromNext = document.activeElement === next;
       current = newCandidate();
       answered = false;
       guessButtons.forEach((button) => {
@@ -138,6 +143,7 @@
       });
       result.textContent = "Which is it?";
       draw(true);
+      if (fromNext) guessButtons[0].focus();
     }
 
     guessButtons.forEach((button) =>
@@ -150,7 +156,9 @@
         if (correct) right += 1;
         guessButtons.forEach((b) => {
           b.disabled = true;
-          if (b === button) b.dataset.state = correct ? "right" : "wrong";
+          const isAnswer = (b.dataset.guess === "tau") === current.tau;
+          if (isAnswer) b.dataset.state = "right";
+          else if (b === button) b.dataset.state = "wrong";
         });
         result.textContent = `${correct ? "Right." : "Not this time."} ${explain()}`;
         score.textContent = `${right} of ${played} right`;
