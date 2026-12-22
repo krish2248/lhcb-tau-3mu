@@ -227,7 +227,8 @@ the folder, for example with `python -m http.server`.
 ## Not done
 
 - Boosting with a flatness term in the loss (`hep_ml`). It was planned for the case that the
-  mass check fails, and it passes.
+  mass check fails, and it passes. A quick trial outside this repository did not remove the
+  tilt of the mass spectrum.
 - Correcting the simulation with the control channel, which Louppe and Head recommend as the
   better protocol. Here the control channel is the agreement check itself, and I fit nothing on
   the check files. A correction would need a separate sample of the control channel.

@@ -374,8 +374,7 @@ def in_region(masses: np.ndarray, name: str) -> np.ndarray:
 def explain_mass_tilt(features: list[str], model: XGBClassifier) -> dict:
     """Find out why cuts keep more background at low mass than at high mass.
 
-    Three parts, all on files and models that exist already. Nothing is fitted on the check
-    files, and the final model stays as it is.
+    Nothing is fitted on the check files, and the final model stays as it is. Three parts:
 
     1. SHAP values split the gap in mean log-odds between the lowest and the highest mass
        region of ``check_correlation.csv`` by feature.

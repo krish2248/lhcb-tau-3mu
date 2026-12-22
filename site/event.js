@@ -35,6 +35,18 @@ window.EventDisplay = (() => {
     return `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`;
   }
 
+  // Whether a track (a quadratic curve written by track()) passes through the cone.
+  function entersCone(path, vertex, low, high, length) {
+    const [x0, y0, cx, cy, x1, y1] = path.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
+    for (let t = 0; t <= 1; t += 0.005) {
+      const x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1 - vertex.x;
+      const y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1 - vertex.y;
+      const angle = Math.atan2(y, x);
+      if (Math.hypot(x, y) <= length + 2 && angle >= low - 0.01 && angle <= high + 0.01) return true;
+    }
+    return false;
+  }
+
   function animate(paths) {
     if (reducedMotion.matches) return;
     paths.forEach((path) => {
@@ -101,24 +113,7 @@ window.EventDisplay = (() => {
       svg.append("line").attr("class", "station").attr("x1", width * share).attr("x2", width * share).attr("y1", 10).attr("y2", height - 10);
     });
 
-    // The rest of the event: tracks from the collision that have nothing to do with the candidate.
-    const otherPaths = [];
-    const others = 7 + Math.floor(eventRandom() * 5);
-    for (let i = 0; i < others; i += 1) {
-      const backwards = i < 2;
-      const angle = backwards ? Math.PI + (eventRandom() - 0.5) * 0.9 : (eventRandom() - 0.5) * 1.3;
-      const bend = (eventRandom() - 0.5) * 0.8;
-      let path;
-      if (backwards) {
-        const length = width * 0.07 * (0.6 + eventRandom());
-        path = `M${pv.x},${pv.y} L${pv.x + length * Math.cos(angle)},${pv.y + length * Math.sin(angle)}`;
-      } else {
-        path = track(pv.x, pv.y, angle, bend, width, height);
-      }
-      otherPaths.push(svg.append("path").attr("class", "track-other").attr("d", path).node());
-    }
-
-    // The candidate.
+    // The geometry of the candidate and of the isolation cone around its tracks.
     const flightAngle = (candidateRandom() - 0.5) * 0.18 - 0.1;
     const flight = width * 0.2;
     const vertex = { x: pv.x + flight * Math.cos(flightAngle), y: pv.y + flight * Math.sin(flightAngle) };
@@ -131,6 +126,26 @@ window.EventDisplay = (() => {
     const coneLow = momentumAngle + Math.min(...spreads) - 0.07;
     const coneHigh = momentumAngle + Math.max(...spreads) + 0.07;
     const coneLength = width * 0.34;
+    // The rest of the event: tracks from the collision that have nothing to do with the candidate.
+    const otherPaths = [];
+    const others = 10 + Math.floor(eventRandom() * 5);
+    for (let i = 0; i < others; i += 1) {
+      const backwards = i < 2;
+      const angle = backwards ? Math.PI + (eventRandom() - 0.5) * 0.9 : (eventRandom() - 0.5) * 1.3;
+      const bend = (eventRandom() - 0.5) * 0.8;
+      let path;
+      if (backwards) {
+        const length = width * 0.07 * (0.6 + eventRandom());
+        path = `M${pv.x},${pv.y} L${pv.x + length * Math.cos(angle)},${pv.y + length * Math.sin(angle)}`;
+      } else {
+        path = track(pv.x, pv.y, angle, bend, width, height);
+        // Only the tracks drawn on purpose below may enter the cone, so that the picture
+        // always agrees with the isolation clue.
+        if (entersCone(path, vertex, coneLow, coneHigh, coneLength)) continue;
+      }
+      otherPaths.push(svg.append("path").attr("class", "track-other").attr("d", path).node());
+    }
+
     svg
       .append("path")
       .attr("class", "cone")

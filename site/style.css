@@ -639,31 +639,6 @@ input[type="checkbox"] { accent-color: var(--ink); }
   text-align: left;
 }
 
-.result-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1.2rem 0 1.4rem;
-}
-@media (max-width: 40rem) {
-  .result-row { grid-template-columns: 1fr; }
-}
-.result { border-top: 2px solid var(--ink); padding-top: 0.4rem; }
-.result-number {
-  font-family: var(--sans);
-  font-size: 2rem;
-  font-weight: 600;
-  margin: 0;
-  text-align: left;
-}
-.result-label {
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: var(--ink-2);
-  margin: 0.2rem 0 0;
-  text-align: left;
-}
-
 .plain-list li, .steps li { margin-bottom: 0.6rem; }
 .steps { padding-left: 1.5rem; }
 

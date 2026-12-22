@@ -183,7 +183,7 @@
 <section id="result">
   <h2><span class="secnum">7</span>How good is it?</h2>
   <p>The challenge grades with a <b>weighted AUC</b>. Think of it as a mark where 1 is perfect.
-    It cares most about the strictest filters, because a search for something this rare only
+    It cares most about the strictest filters, because a search for something this rare mostly
     uses strict ones. Oddly, a program that guesses at random gets 0.7 in this mark, not 0.5,
     so 0.7 is the floor to beat.</p>
   <table class="results-table">
@@ -206,7 +206,7 @@
 
 <section id="game">
   <h2><span class="secnum">8</span>Play: spot the tau</h2>
-  <p>Now you are the classifier. Each drawing shows one candidate in grey. Decide whether it
+  <p>Now you are the classifier. Each drawing shows one candidate: the three thickest lines. Decide whether it
     looks like a tau decay or like background, using the three clues: do the tracks start in
     one point, does the candidate point back to the crash, and is it alone? Background
     candidates can fail one clue or several.</p>
@@ -349,7 +349,7 @@
 <section id="next">
   <h2><span class="secnum">14</span>Where to go from here</h2>
   <p>The <a href="./">interactive paper</a> shows all of this with the real numbers: you can move
-    the filter and watch what passes, switch columns on and off, and see every model I tried.
+    the filter and watch what passes, change how strictly columns are dropped, and compare the models.
     The <a href="https://github.com/krish2248/lhcb-tau-3mu">code on GitHub</a> produces every
     number on both pages.</p>
 </section>
